@@ -1,0 +1,41 @@
+name: Map on GitHub Pages
+
+# The interactive map is a static page (Leaflet, OpenStreetMap tiles and one JSON file), so it is
+# published here and stays online whether or not the model server is running.
+on:
+  push:
+    branches: [main]
+    paths: ["deploy/app/static/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the site
+        run: |
+          mkdir _site
+          cp deploy/app/static/map_data.json _site/
+          # same page as the server's /map; the Detect tab points at the model demo
+          sed -e 's|<a href="./">Detect</a><a class="on" href="map">Map</a>|<a href="https://70mn3y6av8.execute-api.us-east-2.amazonaws.com/">Detect</a><a class="on" href="./">Map</a>|' \
+            deploy/app/static/map.html > _site/index.html
+          grep -q 'class="on" href="./">Map' _site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

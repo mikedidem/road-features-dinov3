@@ -143,7 +143,14 @@ def main():
         make_archives(tmp)
         for dataset in ('bdd100k', 'mapillary_vistas_v2'):
             exported(project, dataset)
-        subprocess.run = lambda *args, **kwargs: None               # no pip installs
+        real_run = subprocess.run
+
+        def run_except_pip(command, *args, **kwargs):              # skip pip installs only
+            if isinstance(command, (list, tuple)) and 'pip' in command:
+                return None
+            return real_run(command, *args, **kwargs)
+
+        subprocess.run = run_except_pip
         sys.modules['lightly_train'] = types.SimpleNamespace(
             load_model=lambda source, device: FakeLightlyModel(source))
         torch.cuda.empty_cache = lambda: None

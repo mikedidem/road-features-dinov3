@@ -10,7 +10,7 @@ datasets, and turning its detections into map objects.**
 > [Scope and future work](#scope-and-future-work).
 
 <p align="center">
-  <a href="https://70mn3y6av8.execute-api.us-east-2.amazonaws.com/map"><b>🗺️ Live map</b></a> &nbsp;·&nbsp;
+  <a href="https://mikedidem.github.io/road-features-dinov3/"><b>🗺️ Live map</b></a> &nbsp;·&nbsp;
   <a href="https://70mn3y6av8.execute-api.us-east-2.amazonaws.com/"><b>🔍 Try the model</b></a> <sub>(access code on request)</sub> &nbsp;·&nbsp;
   <a href="docs/REPORT.md"><b>📄 Full report</b></a>
 </p>
@@ -22,10 +22,11 @@ datasets, and turning its detections into map objects.**
 
 | | |
 |---|---|
-| 🗺️ **[Map](https://70mn3y6av8.execute-api.us-east-2.amazonaws.com/map)** | The poles, signs and lights detected in the Chicago drive, placed on the map and compared with OpenStreetMap. Open to everyone. |
+| 🗺️ **[Map](https://mikedidem.github.io/road-features-dinov3/)** | The poles, signs and lights detected in the Chicago drive, placed on the map and compared with OpenStreetMap. Open to everyone, always online. |
 | 🔍 **[Test the model](https://70mn3y6av8.execute-api.us-east-2.amazonaws.com/)** | Run the model on the demo drive, your own photo or video, or your phone camera. **Running the model needs an access code: please request it from me.** |
 
-The demo runs on a small CPU server on AWS (a few seconds per image) and is online for a limited time.
+The map is hosted on GitHub Pages and is always available. The model runs on a small CPU server
+on AWS (a few seconds per image), which is online for limited periods.
 
 > 📄 **Full report:** [`docs/REPORT.md`](docs/REPORT.md) covers methods, every result with confidence
 > intervals, error analysis, mapping, deployment, optimization, drift monitoring and 34 references.
