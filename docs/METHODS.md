@@ -60,7 +60,7 @@ layer with BatchNorm + 1x1 conv (`dinov3/eval/segmentation/models/heads/linear_h
 | 640 x 368, multi | 0.5170 | 0.171 | 0.264 | 0.261 | 7.3 min |
 
 **Finding.** Input resolution is the largest single factor (+0.08). Multi-layer vs last layer
-was inconclusive at 5 epochs; `multi` kept (it is also the upstream default).
+did not separate at 5 epochs; `multi` was retained, matching the upstream default.
 
 ### 2b. Training recipe (640 x 368, multi)
 
@@ -75,7 +75,7 @@ Batch 16, AdamW lr 1e-3 (linear scaling from batch 2 / lr 1e-4 is about 8e-4), w
 **Rule adopted.** Report the final model, not the best validation epoch (the best epoch is a
 single spike selected on the validation set, so it is optimistic).
 
-**Diagnosis.** Thin classes were heavily under-predicted (pole predicted at 0.24x its true
+**Diagnosis.** Thin classes were strongly under-predicted (pole predicted at 0.24x its true
 pixel count; precision 0.55 / recall 0.34).
 
 ## 3. Loss functions for class imbalance (10 epochs, 640 x 368, multi, simple head)
@@ -92,7 +92,7 @@ Code: `src/img_seg/losses.py`.
 | OHEM | 0.5189 | 0.939 | 0.121 | 0.302 | 0.271 | 0.962 |
 | Dice | about 0.421 (training-log validation, epoch 10; unstable) | | | | | |
 
-**Finding.** Cross-entropy wins. OHEM raised precision but lowered recall (87% of pole pixels
+**Finding.** Cross-entropy performs best. OHEM raised precision but lowered recall (87% of pole pixels
 still went to "other"). Conclusion: the bottleneck is not the loss weighting but the head's
 1/16 output grid, which cannot represent objects narrower than a patch.
 
@@ -147,7 +147,7 @@ downloaded automatically. Evaluated with our metric, one image at a time.
 
 (ms/image includes reading the image from disk; L4 GPU.) The optimisation study (latency_study.py, report section 9) ran on a local RTX 2060 SUPER with images decoded in advance; at batch size 1 the gain is 349 -> 115 ms (3.0x).
 
-**Findings.** Without seeing BDD, it beats our best frozen model on BDD (0.701 vs 0.675).
+**Findings.** Without seeing BDD, it exceeds the best frozen-backbone model on BDD (0.701 vs 0.675).
 Mapillary road scored lower (precision 0.75, recall 0.98) because of the lane-marking
 convention harmonised in section 6. The Mapillary numbers in this table use the original
 mapping; with the harmonised mapping the zero-shot model scores 0.713 on the Mapillary test set
@@ -346,7 +346,7 @@ Scripts: `dinov3_stack/tools/loop_map/`. Outputs: `outputs/loop_map/`. Run local
 Against OpenStreetMap: **4 agree** (stop sign at Plymouth & Jackson 1.8 m off; bus-stop sign
 9.8 m; 2 traffic lights at State & Van Buren 2.1 and 3.5 m), **6 in OSM and in view but not
 detected** (mostly signal-controlled crosswalks at State & Van Buren: OSM places the crossing,
-not the signal head, and our lights sit 10-20 m south of them), **6 in OSM but never in view**,
+not the signal head, and the detected lights sit 10-20 m south of them), **6 in OSM but never in view**,
 **37 detected only** (mostly poles: OSM maps almost no street lamps here, so these are where
 detections would add to the map, after review).
 
@@ -397,7 +397,7 @@ The cloud measurements are on CPU instances; GPU numbers come from the local RTX
 *Low-res fusion:* EoMT predicts 200 query masks per 1024 x 1024 crop, and the reference path upsamples all
 200 to full resolution before combining them with the class scores. Combining them first at the mask
 resolution and upsampling only the class maps gives the same output on 99.6-100.0% of pixels per image (mean 99.9%; tools/fusion_agreement.py), and cuts
-time by 17% and GPU memory by 82%. fp16 has no measurable accuracy cost here (same mIoU to three decimals). Resolution is the real trade-off:
+time by 17% and GPU memory by 82%. fp16 has no measurable accuracy cost here (same mIoU to three decimals). Input resolution is the main trade-off:
 the thin classes lose most at lower resolution.
 
 **Measured deployments (same container, one image at a time, 1440 x 1458 px frames):**
@@ -409,13 +409,13 @@ the thin classes lose most at lower resolution.
 | AWS c7i.2xlarge | 8 vCPU, fast fusion | 3.9 s | 3.2 s | 0.26 img/s |
 | AWS batch job, c7i.2xlarge | 8 vCPU, 1 frame/s of video | | 4.1 s | 0.21 frames/s, **$1.70 per video hour** |
 
-Network and upload add 0.24-0.28 s from Illinois to us-east-2. The GPU is about 30x faster than 8 CPU
+Network and upload add 0.24-0.28 s from the client to us-east-2. The GPU is about 30x faster than 8 CPU
 cores; a dashcam fleet needs GPUs, or a smaller or lower-resolution model at the edge.
 
 **Drift signal** (1,298 labelled validation images and 234 frames of my video; `outputs/drift_signal.json`):
 - Mean confidence drops when conditions shift:
   - BDD day 0.912 vs **night 0.863** (foreground IoU 0.58 vs 0.32);
-  - my video's good stretches 0.902 vs **the phone-tilted end 0.814**.
+  - street-facing stretches of the drive 0.902 vs **0.814** where the camera tilts away.
 - Per image it is a weak quality estimate: Spearman 0.15 with foreground IoU. The 10% least confident
   images score 0.47 vs 0.60.
 - **Use:** an aggregate alarm per video, region or camera (CloudWatch alarm at 0.87, between day and
@@ -438,7 +438,7 @@ path. 20 BDD + 20 Mapillary validation images. Script `tools/quantization_study.
 **Findings.** Dynamic int8 does not suit this model.
 - Only 4% faster: most CPU time is outside the linear layers (attention matmuls, mask upsampling,
   tiling), and dynamic quantization re-quantizes activations on every call.
-- Large accuracy loss, concentrated in thin classes; 94% pixel agreement hides it.
+- Large accuracy loss, concentrated in thin classes; a 94% pixel agreement masks it.
 - Likely cause: ViT activation outliers under per-tensor 8-bit quantization (PTQ4ViT, FQ-ViT).
 - On CPU, resolution is the effective lever (768 px: 2.2x faster, -2.8 / -2.2 points).
 

@@ -444,7 +444,7 @@ batching (D) adds a further 6%.
     on 99.6–100.0% of pixels per image (mean 99.9%; 50 + 50 validation images,
     [`tools/fusion_agreement.py`](../tools/fusion_agreement.py)).
   - It is 17% faster and uses **82% less GPU memory**.
-- **Resolution is the real trade-off.** The thin classes lose most when the input shrinks,
+- **Input resolution is the main trade-off.** The thin classes lose most when the input shrinks,
   which is consistent with everything in sections 1 and 4.
 
 ### CPU: int8 quantization

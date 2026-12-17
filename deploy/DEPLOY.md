@@ -78,18 +78,19 @@ Settings, all optional:
 
 On GPU the model runs at about 100 ms per image (RTX 2060 SUPER, fp16). The public demo runs on an
 8-vCPU instance at about 3 s per image, and batch processing of dashcam video at 1 frame/s costs
-about **$1.70 per video hour** on that instance; GPU workers are about 30× faster. Speed and accuracy trade-offs are in REPORT §9.
+about **$1.70 per video hour** on that instance; GPU workers are about 30× faster. Speed and
+accuracy trade-offs are in REPORT §9.
 
 ## Protections on the public demo
 
 | Layer | Effect |
 |---|---|
-| Origin secret | API Gateway adds a secret header; the server rejects requests without it, so the instance's own address is useless on its own |
+| Origin secret | API Gateway adds a secret header; the server rejects requests without it, so the instance cannot be reached directly |
 | Access code | Running the model requires a code, which is kept outside the repository |
 | Rate limits | API Gateway: 5 requests/s (burst 10). Application: 40 requests/min per client |
 | Concurrency | One image at a time; others wait up to 20 s, then receive 503 |
 | Upload cap | 12 MB per image |
-| Cost | The instance has a fixed hourly price, so traffic cannot raise the bill much; a budget limit covers the rest |
+| Cost | A fixed hourly instance price, so traffic does not drive cost; a budget limit caps total spend |
 
 ## Monitoring
 
@@ -98,7 +99,7 @@ below 0.87, between the values measured on day (0.91) and night (0.86) validatio
 dashboard showing throughput, latency, confidence against the threshold, and alarm state. How the
 signal was validated, and its limits, are in REPORT §10.
 
-## Production design (not built)
+## Production architecture (design)
 
 1. **Ingest:** dashcam uploads to S3 raise events (EventBridge or SQS).
 2. **Process:** autoscaling GPU workers (AWS Batch or ECS) run `batch_video`.
