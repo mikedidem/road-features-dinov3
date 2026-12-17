@@ -12,9 +12,16 @@ datasets, and turning its detections into map objects.**
 below are final. Section 11 sets out the scope decisions behind them and the work that would extend
 them.
 
-Signs, traffic lights and poles are what a driver actually reads, and a map that records them is
-only as good as its last update. Ordinary camera footage could keep such a map current, but only if
-a model reliably finds these objects, and they are tiny: in BDD100K at 1024 px width the median
+Automated vehicles and driver-assistance systems depend on maps that know where every traffic
+sign, traffic light and pole is, and what each sign says. Detecting and locating these road
+features automatically is what keeps such maps useful. But streets change constantly: signs are
+added, moved and removed, and a map that falls behind leads to unreliable navigation for every
+system that depends on it. Surveying by hand cannot keep pace at city scale. What is needed is a
+pipeline that detects and locates road features automatically in ordinary camera footage and
+keeps the map up to date at scale.
+
+The first step of such a pipeline is a model that finds these objects reliably, and that is hard
+because they are tiny: in BDD100K at 1024 px width the median
 pole is 7 px wide, smaller than the 16×16-pixel patch a ViT-S/16 reads. The question was:
 **can a general-purpose vision foundation model, fine-tuned on public driving data, find these thin
 objects well enough to put them on a map, and where exactly does it break?**

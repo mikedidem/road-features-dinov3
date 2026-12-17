@@ -33,12 +33,16 @@ The demo runs on a small CPU server on AWS (a few seconds per image) and is onli
 
 ## Why
 
-Signs, traffic lights and poles are what a driver actually reads: speed limits, stop signs, where
-the signals are. A map that knows them is only as good as its last update, and surveying streets
-by hand does not scale. Ordinary camera footage could keep such a map current, but only if a model
-can reliably find these objects in it.
+Automated vehicles and driver-assistance systems depend on maps that know where every traffic
+sign, traffic light and pole is, and what each sign says. Detecting and locating these road
+features automatically is what keeps such maps useful. But streets change constantly: signs are
+added, moved and removed, and a map that falls behind leads to unreliable navigation for every
+system that depends on it. Surveying by hand cannot keep pace at city scale. What is needed is a
+pipeline that detects and locates road features automatically in ordinary camera footage and
+keeps the map up to date at scale.
 
-They are hard to find for a specific, measurable reason: they are tiny. In BDD100K at 1024 px
+The first step of such a pipeline is a model that finds these objects reliably, and that is hard
+for a specific, measurable reason: they are tiny. In BDD100K at 1024 px
 width, the median pole is 7 px wide and the median traffic light 10 px. A ViT-S/16 reads the image
 in 16×16-pixel patches, so most of these objects are smaller than the unit the model sees. A
 single benchmark score hides this, because it is dominated by large regions like road and
