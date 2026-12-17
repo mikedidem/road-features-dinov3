@@ -5,6 +5,12 @@
 **Fine-tuning DINOv3 to find poles, traffic signs and traffic lights, testing it honestly on two
 datasets, and turning its detections into map objects.**
 
+<p align="center">
+  <a href="https://70mn3y6av8.execute-api.us-east-2.amazonaws.com/map"><b>🗺️ Live map</b></a> &nbsp;·&nbsp;
+  <a href="https://70mn3y6av8.execute-api.us-east-2.amazonaws.com/"><b>🔍 Try the model</b></a> <sub>(access code on request)</sub> &nbsp;·&nbsp;
+  <a href="docs/REPORT.md"><b>📄 Full report</b></a>
+</p>
+
 <p align="center"><img src="docs/images/loop_detections.gif" width="560" alt="The fine-tuned model running on my own drive through downtown Chicago: road in purple, poles in green, signs in yellow, lights in red"></p>
 <p align="center"><sub>The final model on my own phone video, recorded in downtown Chicago on 9 July 2025. It never saw this video in training.</sub></p>
 
