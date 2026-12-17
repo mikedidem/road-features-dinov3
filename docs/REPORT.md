@@ -415,7 +415,6 @@ flowchart LR
 | Where | Hardware | Round trip p50 | Model p50 | Throughput |
 |---|---|---|---|---|
 | Local Docker | RTX 2060 SUPER, fp16 | 143 ms | 93 ms | 7.3 img/s |
-| AWS m7i-flex.large | 2 vCPU | 14.4 s | 12.2 s | 0.07 img/s |
 | AWS c7i.2xlarge | 8 vCPU | 3.9 s | 3.2 s | 0.26 img/s |
 | AWS batch job, c7i.2xlarge | 8 vCPU, 1 frame/s of video | | 4.1 s | **$1.70 per video hour** |
 

@@ -79,7 +79,6 @@ Settings, all optional:
 | Where | Model time per image | Round trip |
 |---|---|---|
 | Local Docker, RTX 2060 SUPER, fp16 | 93 ms | 143 ms (7.3 images/s) |
-| AWS m7i-flex.large (2 vCPU) | 12.2 s | 14.4 s |
 | AWS c7i.2xlarge (8 vCPU) | 3.2 s | 3.9 s |
 
 The batch job on the c7i.2xlarge, at 1 frame per second of video, costs about **$1.70 per video
