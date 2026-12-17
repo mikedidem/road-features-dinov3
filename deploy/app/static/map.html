@@ -104,7 +104,7 @@ ol b{color:var(--text);font-weight:600}
       <li><b>Lift</b>: detected pixels with confident depth become 3D points, projected on the ground.</li>
       <li><b>Georeference</b>: each stretch is placed on the map from two known intersections.</li>
       <li><b>Group</b>: nearby points seen in several frames become one object.</li>
-      <li><b>Compare</b>: objects are matched to OpenStreetMap: agree, missed, or new.</li>
+      <li><b>Compare</b>: objects are matched to OpenStreetMap: agree, unmatched in view, or candidate additions.</li>
     </ol>
   </details>
   <details>
@@ -124,7 +124,7 @@ const dark = matchMedia('(prefers-color-scheme: dark)').matches;
 const STATUS = {
   agree:         {label: 'agree with OpenStreetMap', colour: '--agree', hollow: false},
   detected_only: {label: 'new: not in OpenStreetMap', colour: '--new', hollow: false},
-  osm_only:      {label: 'in OpenStreetMap, missed', colour: '--missed', hollow: true},
+  osm_only:      {label: 'in OpenStreetMap and in view, unmatched', colour: '--missed', hollow: true},
   not_in_view:   {label: 'in OpenStreetMap, never in view', colour: '--unseen', hollow: true},
 };
 const CLASSES = {'pole': 'circle', 'traffic sign': 'square', 'traffic light': 'triangle'};
