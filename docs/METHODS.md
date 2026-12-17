@@ -21,8 +21,8 @@ Held-out test sets: `street_scene_test/`. Final numbers for the report should co
 validation is used for decisions.
 
 **Class balance (BDD).** Pixel share: road 25%, pole 1.12%, sign 0.27-0.33%, light 0.16%,
-other 73%. Median object width at 1024 px: pole 7 px, sign 15 px, light 10 px. At 640 px
-width, 81% of poles, 74% of signs and 87% of lights are narrower than one 16-px ViT patch.
+other 73%. Median object width at 1024 px: pole 7 px, sign 15 px, light 11 px. At 640 px
+width, 82% of poles, 74% of signs and 87% of lights are narrower than one 16-px ViT patch (BDD 5k training masks; tools/audit/object_widths.py).
 This is why thin classes are the hard part of the problem.
 
 **Metric** (`dinov3_stack/src/img_seg/metrics.py`). One confusion matrix accumulated over the
@@ -153,7 +153,7 @@ downloaded automatically. Evaluated with our metric, one image at a time.
 | BDD100K (998) | **0.7009** | 0.944 | 0.554 | 0.492 | 0.543 | 0.971 | 219 |
 | Mapillary (2,000) | **0.6764** | 0.737 | 0.543 | 0.598 | 0.603 | 0.902 | 223 |
 
-(ms/image includes reading the image from disk; L4 GPU.)
+(ms/image includes reading the image from disk; L4 GPU.) The optimisation study (latency_study.py, report section 9) ran on a local RTX 2060 SUPER with images decoded in advance; at batch size 1 the gain is 349 -> 115 ms (3.0x).
 
 **Findings.** Without seeing BDD, it beats our best frozen model on BDD (0.701 vs 0.675).
 Mapillary road was low (precision 0.75, recall 0.98). Section 6 confirms the cause: our
@@ -409,8 +409,8 @@ is under review by AWS support. The CPU runs are the measured cloud numbers.
 
 *Low-res fusion:* EoMT predicts 200 query masks per 1024 x 1024 crop, and the reference path upsamples all
 200 to full resolution before combining them with the class scores. Combining them first at the mask
-resolution and upsampling only the class maps gives the same output on 99.1-99.9% of pixels, and cuts
-time by 17% and GPU memory by 82%. fp16 is free (identical mIoU). Resolution is the real trade-off:
+resolution and upsampling only the class maps gives the same output on 99.6-100.0% of pixels per image (mean 99.9%; tools/fusion_agreement.py), and cuts
+time by 17% and GPU memory by 82%. fp16 has no measurable accuracy cost here (same mIoU to three decimals). Resolution is the real trade-off:
 the thin classes lose most at lower resolution.
 
 **Measured deployments (same container, one image at a time, 1440 x 1458 px frames):**

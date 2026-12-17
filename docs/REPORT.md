@@ -22,7 +22,7 @@ the map continuously.
 
 The perception stage of such a pipeline faces a specific difficulty: the target objects are small
 and thin. In BDD100K at 1024 px width, the median pole is 7 px wide and the median traffic light
-10 px, below the 16 × 16 px patch size of a ViT-S/16 encoder. Aggregate segmentation metrics
+11 px, below the 16 × 16 px patch size of a ViT-S/16 encoder. Aggregate segmentation metrics
 obscure this regime, because they are dominated by large, well-segmented regions such as road and
 building.
 
@@ -33,12 +33,12 @@ construction, and what its failure modes are. The principal findings are summari
 | Area | What I did and found |
 |---|---|
 | **Model** | [DINOv3](#references) ViT-S/16 (21.6 M parameters) with an Encoder-only Mask Transformer ([EoMT](#references)) head, fine-tuned on **BDD100K** and **Mapillary Vistas v2.0** for five classes: road, pole, traffic sign, traffic light, other. |
-| **Best model** | Joint fine-tuning on both datasets: **0.791 mIoU on the Mapillary test set and 0.727 on BDD100K** (clean test set). It is significantly better than every way of combining two single-dataset models: weight averaging, TIES merging and output ensembles. Every comparison has a paired bootstrap 95% interval. |
+| **Best model** | Joint fine-tuning on both datasets: **0.791 mIoU on the Mapillary test set and 0.727 on BDD100K** (clean test set). It outperforms every tested way of combining two single-dataset models (weight averaging, TIES merging, output ensembles), with paired bootstrap 95% intervals that exclude zero. It ties the Mapillary-only model on Mapillary and exceeds the BDD-only model on BDD by 0.9 points [0.7, 1.2]. |
 | **Data quality** | A label audit before testing found two problems. Lane markings were mislabelled in my own data preparation (fixed). **36 BDD100K test masks are corrupted** at the source (reported separately). |
-| **Where it fails** | On *small* objects. Poles, signs and lights larger than 32×32 px are found 76–97% of the time; those below 8×8 px only 3–45%. Missed objects are almost always called background, not confused with each other. |
-| **Mapping** | I ran the model on my own video, recovered camera motion and depth with [VGGT](#references), placed the detections on the map and checked them against OpenStreetMap. Result: 4 matches, 6 misses, 37 candidate additions. |
+| **Where it fails** | On *small* objects. For the joint model, poles, signs and lights larger than 32×32 px are found 80–97% of the time; those below 8×8 px only 7–41%. Missed objects are almost always called background, not confused with each other. |
+| **Mapping** | I ran the model on my own video, recovered camera motion and depth with [VGGT](#references), placed the detections on the map and checked them against OpenStreetMap. Result on one drive: 4 matches, 6 in-view OSM features unmatched, 37 candidate additions. |
 | **Deployment** | A Docker service with a real-time API and a batch video job, deployed on AWS (S3, EC2, IAM, API Gateway, CloudWatch). |
-| **Speed** | **3.2× faster on GPU** (349 → 108 ms per image) for a 0.3-point accuracy cost. On CPU, naive int8 quantization was tested and rejected: 4% faster, −27 points on BDD ([section 9](#9-inference-optimization-precision-quantization-resolution)). |
+| **Speed** | **3.0× faster on GPU** at batch size 1 (349 → 115 ms per image on an RTX 2060 SUPER) for a 0.3-point accuracy cost. On CPU, naive int8 quantization was tested and rejected: 4% faster, −27 points on BDD ([section 9](#9-inference-optimization-precision-quantization-resolution)). |
 | **Monitoring** | A label-free **drift monitor** whose alarm is the retraining trigger. |
 
 Every number here was measured, and the full experiment log, with configurations and caveats, is in
@@ -76,11 +76,16 @@ The difficulty is scale. In BDD100K at 1024 px width:
 | Road | 25% | |
 | Pole | 1.1% | 7 px |
 | Traffic sign | 0.3% | 15 px |
-| Traffic light | 0.16% | 10 px |
+| Traffic light | 0.16% | 11 px |
 
-A ViT-S/16 sees the image as 16×16-pixel patches. At 640 px width, **81% of poles, 74% of signs
+A ViT-S/16 sees the image as 16×16-pixel patches. At 640 px width, **82% of poles, 74% of signs
 and 87% of lights are narrower than one patch**. Most of this project is, one way or another, about
 that fact.
+
+*Sources:* pixel shares from the BDD100K validation split, excluding ignore pixels
+([`data/splits/bdd100k_5k_manifest.json`](../data/splits/bdd100k_5k_manifest.json)); object widths
+from the 5,000 BDD100K training masks, measured as connected-component bounding-box widths
+([`tools/audit/object_widths.py`](../tools/audit/object_widths.py)).
 
 ## 2. Data
 
@@ -132,12 +137,19 @@ Before scoring anything on the test sets, I audited both datasets' labels
 - **Last checkpoint, not best.** I report the final model of every run. Picking the best
   validation epoch selects a spike on validation data, which makes the result optimistic.
 - **Validation decides, test reports.** Class mappings, merge weights and ensemble weights were all
-  chosen on validation data. Each final model was scored on the test sets once.
-- **Uncertainty.** I saved per-image confusion matrices, so every model-vs-model comparison has a
-  **paired bootstrap 95% interval** [[26]](#references): 2,000 resamples of test images, with both
+  chosen on validation data, and each final model was scored on the test sets once.
+  - *History of test use.* Early exploratory test scores were inspected before the label audit
+    (section 2) corrected the Mapillary mapping. Those scores are superseded and not reported; the
+    correction itself was decided on Mapillary validation data. All reported test numbers come from
+    the final models on the corrected test sets.
+  - Train, validation and test image ids are disjoint for both datasets; the id lists are in
+    [`data/splits/`](../data/README.md).
+- **Uncertainty.** I saved per-image confusion matrices, so the model comparisons in section 5 have
+  **paired bootstrap 95% intervals** [[26]](#references): 2,000 resamples of test images, with both
   models scored on the same resample ([`tools/audit/final_test.py`](../tools/audit/final_test.py)).
-- **Timing.** Measured end to end per image (reading, resizing, tiling and prediction) on one
-  NVIDIA L4, one image at a time.
+- **Timing.** Times reported with the test evaluation were measured end to end per image (reading,
+  resizing, tiling and prediction) on one NVIDIA L4, one image at a time. The optimisation study in
+  section 9 used a local RTX 2060 SUPER with images decoded in advance.
 
 ## 4. From a tutorial baseline to a fine-tuned EoMT
 
@@ -157,8 +169,8 @@ DINOv3's linear evaluation also uses frozen features [[1]](#references).
 **4.2 Is it the loss?** I compared cross-entropy, OHEM [[15]](#references) (training only on
 hard pixels) and Dice loss [[16]](#references). Cross-entropy won (0.540 vs 0.519 for OHEM; Dice
 was unstable). OHEM raised precision but lowered recall: 87% of pole pixels still went to *other*.
-**Conclusion: the bottleneck is not the loss but the head's 1/16 output grid**, which cannot
-represent an object narrower than a patch.
+**Conclusion: the loss is not the bottleneck.** The working hypothesis was the head's 1/16
+output grid, which cannot represent an object narrower than a patch.
 
 **4.3 My own high-resolution head.** I designed a head that predicts at 1/4 resolution
 ([`DetailDecoder`](../src/img_seg/model.py), 4.0 M parameters).
@@ -168,8 +180,10 @@ represent an object narrower than a patch.
   BiSeNet [[14]](#references).
 - All normalisation is GroupNorm, so heads can later be weight-averaged.
 - **Result:** at 1024 px, mIoU rose **0.565 → 0.675**, and **pole IoU doubled (0.23 → 0.48)**,
-  which confirmed the diagnosis.
-- **Caveat:** resolution and head changed together. A 1024 px simple-head run would separate the two effects.
+  consistent with the hypothesis.
+- **Caveat:** input resolution and head changed together, so this supports the combined recipe;
+  it does not isolate the output stride as the cause. A 1024 px simple-head run would separate the
+  two effects.
 
 **4.4 LoRA.** LoRA [[18]](#references) trains a low-rank update of rank 32 on the attention
 layers, so the backbone can adapt without full fine-tuning. My implementation is numerically
@@ -262,8 +276,11 @@ Scores are five-class mIoU on the test sets. Brackets give the four-class mean w
 
 **Findings:**
 
-1. **Joint training is best everywhere,** significantly, and it costs one forward pass. Adding
-   Mapillary data *helped* on BDD: Joint − BDD-only = +0.009 [+0.007, +0.012].
+1. **Joint training outperforms every tested merge and ensemble,** with intervals that exclude
+   zero, at the cost of one forward pass. Against the single-dataset models, it ties the
+   Mapillary-only model on Mapillary (0.791 each) and exceeds the BDD-only model on BDD:
+   +0.009 [+0.007, +0.012] on all images and +0.010 [+0.007, +0.012] on the clean subset. These
+   intervals cover variation across test images for one trained checkpoint per recipe.
 2. **If the data can't be pooled, use the linear merge.** It is one model with the speed of one model:
    - 0.6–1.5 points behind Joint;
    - 5.4 points better than the BDD model on Mapillary;
@@ -284,8 +301,9 @@ and [`error_report.py`](../tools/audit/error_report.py).
 
 <p align="center"><img src="images/objects_by_size.png" width="760" alt="Share of objects found by object size for each model and class"></p>
 
-- **Small objects are the failure.** Objects larger than 32×32 px are found 76–97% of the time;
-  below 8×8 px, 3–45%. On Mapillary, 54% of pole objects are below 8×8 px.
+- **Small objects are the failure.** For the joint model, objects larger than 32×32 px are found
+  80–97% of the time and objects below 8×8 px 7–41%, across the three thin classes and both test
+  sets (sizes are connected-component areas: below 64 px and above 1,024 px). On Mapillary, 54% of pole objects are below 8×8 px.
 - **Misses become "other", not another class.** For the joint model on BDD:
 
   | Class | Confused with another thin class | Called "other" |
@@ -341,7 +359,7 @@ flowchart LR
    - stop and bus-stop signs for signs;
    - street lamps for poles.
 
-   OSM features never inside the camera's view are reported separately, so they don't count as misses.
+   OSM features never inside the camera's view are reported separately, so they are not counted as unmatched.
 
 <p align="center"><img src="images/web_map.jpg" width="820" alt="Interactive map: the vehicle path dotted in the driving lane, detections coloured by agreement with OpenStreetMap"></p>
 <p align="center"><sub>The interactive map served by the web app (<code>deploy/app/static/map.html</code>). Filled markers are detections and hollow markers are OpenStreetMap features; shape gives the class. The vehicle path is drawn in the driving lane with direction arrows.</sub></p>
@@ -357,9 +375,9 @@ flowchart LR
 | Comparison with OpenStreetMap | Count | Notes |
 |---|---|---|
 | **Agree** | 4 | stop sign 1.8 m off; bus-stop sign 9.8 m; 2 traffic lights 2.1 and 3.5 m |
-| **In OSM, in view, not detected** | 6 | mostly signalled crossings: OSM places the crossing, not the signal head |
+| **In OSM, in view, unmatched** | 6 | mostly signalled crossings: OSM places the crossing, not the signal head |
 | **In OSM, never in view** | 6 | |
-| **Detected only** | 37 | mostly poles: OSM maps almost no street lamps here. After review, these are where detections would *add* to the map. |
+| **Detected only** | 37 | mostly poles: OSM maps almost no street lamps here. These are candidate additions; they were reviewed in the video but not verified on the ground. |
 
 **What this does and doesn't show.**
 - It is a working pipeline, not a measured accuracy: 5–16 reference objects are too few.
@@ -422,7 +440,9 @@ lower-resolution or quantized model.
 ### GPU: precision and a smarter post-processing step
 
 All variants use the same joint model, scored on 150 BDD + 150 Mapillary validation images
-([`tools/latency_study.py`](../tools/latency_study.py)).
+([`tools/latency_study.py`](../tools/latency_study.py)), on a local NVIDIA RTX 2060 SUPER with
+images decoded in advance. The like-for-like gain at batch size 1 is A → C, 349 → 115 ms (3.0×);
+batching (D) adds a further 6%.
 
 | Variant | ms/image | images/s | mIoU BDD | mIoU Mapillary | GPU memory |
 |---|---|---|---|---|---|
@@ -435,12 +455,14 @@ All variants use the same joint model, scored on 150 BDD + 150 Mapillary validat
 
 <p align="center"><img src="images/latency_tradeoff.png" width="640" alt="Accuracy against milliseconds per image for each variant"></p>
 
-- **fp16 is free:** 2.5× faster with identical mIoU [[21]](#references).
+- **fp16 has no measurable accuracy cost here:** 2.5× faster, with the same mIoU to three decimals
+  on this validation subset [[21]](#references).
 - **Low-resolution fusion** is my change to EoMT's post-processing.
   - The reference path upsamples all 200 query masks to full resolution, then combines them with the
     class scores.
   - Combining first at mask resolution, then upsampling only the 5 class maps, gives the same output
-    on 99.1–99.9% of pixels.
+    on 99.6–100.0% of pixels per image (mean 99.9%; 50 + 50 validation images,
+    [`tools/fusion_agreement.py`](../tools/fusion_agreement.py)).
   - It is 17% faster and uses **82% less GPU memory**.
 - **Resolution is the real trade-off.** The thin classes lose most when the input shrinks,
   which is consistent with everything in sections 1 and 4.
@@ -510,7 +532,8 @@ not logits. So I normalise by their sum over the five classes; applying a softma
 ### Where it is computed
 
 - **Real-time API:** every `/predict` response includes the three values, and `GET /metrics`
-  reports their rolling mean over the last 500 requests.
+  reports the rolling mean of each over the last 500 requests (foreground confidence over the
+  frames that contain a pole, sign or light). Before the first prediction, every value is `null`.
 - **Batch job:** `summary.json` holds the video's mean confidence, the number of frames below 0.85
   and the mean class shares. With `--cloudwatch RoadFeatures`, the job publishes to CloudWatch:
   - `MeanConfidence` and `LowConfidenceFrameShare` (drift);
@@ -535,7 +558,7 @@ I tested this on labelled data before relying on it ([`tools/drift_signal.py`](.
 | **Real shift: my video** | 0.902 on the good street views, **0.814** when the hand-held phone tilts to the mirror and sky |
 | **Per image** | Spearman ρ = **0.15** between confidence and foreground IoU (1,235 images). The 10% least-confident images score 0.47 vs 0.60 for the rest. |
 
-**Conclusion.** Confidence is a reliable signal **in aggregate**: averaged over a video, a
+**Conclusion.** Confidence is a useful signal **in aggregate**: averaged over a video, a
 region or a camera, it drops when conditions shift. Per image it is too weak to stand in for
 accuracy. Neural networks are known to be miscalibrated [[31]](#references), and maximum class
 probability is a baseline signal for this kind of problem, not a solution [[29]](#references). So I
@@ -589,20 +612,27 @@ each can be extended without changing the design.
 | **VGGT for camera motion and depth** | Best available feed-forward reconstruction from plain video | Research use only (VGGT-1B is non-commercial) | A commercial path would use a licensed reconstruction (for example COLMAP) or vehicle GPS/IMU poses |
 | **CPU server for the public demo** | The cloud account's GPU quota was 0 at the time; CPU keeps the demo cheap and always on | Demo latency is seconds per image; the GPU timings in sections 8–9 come from GPU machines, not the demo server | A GPU instance is a configuration change in `deploy/aws/up.sh` |
 | **Naive int8 quantization only** | The standard first test | Showed that naive int8 is not viable for this model (section 9) | ViT-specific post-training quantization or quantization-aware fine-tuning |
-| **Retraining loop designed, not built** | The monitoring signal and alarm are the parts that can be validated without a labelling service | The alarm works end to end; the response is a documented design (section 10) | Wire the alarm to the labelling and promotion steps in section 10 |
+| **Retraining loop designed, not built** | The monitoring signal and alarm are the parts that can be validated without a labelling service | The alarm works end to end; the response is a documented design (section 10) | Validate the alarm against labelled performance drops, then wire it to the labelling and promotion steps in section 10 |
+| **Data preparation documented by id lists and manifests** | The archives were built interactively in notebooks during the project | Every reported number refers to a fixed, listed set of images ([`data/`](../data/README.md)); rebuilding the archives from the original downloads takes several manual steps | One script that builds all four archives from the original downloads and the id lists |
 
 ### 11.2 Future work, in priority order
 
-1. **Tracking across frames** for poles, signs and lights. This is the biggest expected gain on
-   small objects (section 6), and maps need objects, not pixels.
-2. **More map classes:** lane markings and road boundaries, with boundary metrics and polyline
-   outputs.
-3. **Full-data training and multiple seeds** for the final recipe.
-4. **Mapping accuracy:** GPS/IMU poses, several drives, and surveyed ground truth to measure
-   positional error in metres.
-5. **Small-object methods:** higher-resolution tiles, losses that weight small instances.
-6. **Production loop:** the labelling and promotion steps, and the extra drift signals listed in
-   section 10.
+The order follows the evidence: the clearest measured failure (small-object recall) and the
+largest open question (how accurately the pipeline places objects on the map) come first. Each
+item is framed as a question the next experiment can answer.
+
+1. **Improve small-object recall.** Compare higher input resolution and targeted tiling at
+   comparable inference budgets. Report recall by object size and class alongside mIoU.
+2. **Measure map accuracy.** Use GPS/IMU camera poses and independently surveyed object locations
+   to measure position error, missed objects and duplicate detections.
+3. **Track objects across frames.** Measure whether combining observations improves object recall
+   and localisation, and reduces duplicates, on the same surveyed routes.
+4. **Test whether the model ranking holds.** Repeat the joint-versus-merge comparison across
+   training seeds, then measure the effect of using the full training splits.
+5. **Extend the label set.** Add lane markings and road boundaries, with consistent definitions
+   across datasets and metrics suited to lines and boundaries.
+6. **Validate the drift alarm before automating retraining.** Measure how often it catches real
+   performance drops, and how often it raises false alarms, across cameras and conditions.
 
 ## 12. Repository layout and how to reproduce
 
@@ -639,8 +669,11 @@ Run them in this order:
 3. `test_eval.ipynb`;
 4. `python tools/audit/final_test.py` for the bootstrap intervals.
 
-The datasets themselves are not included; download them from their official sites under their
-licences.
+The datasets are not redistributed with this repository; BDD100K and Mapillary Vistas can be
+obtained from their official websites under their respective licences. The exact image ids of
+every split, the preparation settings and the expected file names are documented in
+[`data/README.md`](../data/README.md). The audit tools read the prepared archives from `DATA_ROOT`
+and the original downloads from `RAW_DATA_ROOT`.
 
 **Service:**
 ```bash
@@ -671,7 +704,7 @@ AWS deployment, step by step: [`deploy/DEPLOY.md`](../deploy/DEPLOY.md).
 3. M. Caron et al. **Emerging Properties in Self-Supervised Vision Transformers** (DINO). *ICCV*, 2021. arXiv:2104.14294.
 4. A. Dosovitskiy et al. **An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale.** *ICLR*, 2021. arXiv:2010.11929.
 5. T. Darcet, M. Oquab, J. Mairal, P. Bojanowski. **Vision Transformers Need Registers.** *ICLR*, 2024. arXiv:2309.16588.
-6. J. Su et al. **RoFormer: Enhanced Transformer with Rotary Position Embedding.** arXiv:2104.09864, 2021.
+6. J. Su et al. **RoFormer: Enhanced Transformer with Rotary Position Embedding.** *Neurocomputing* 568, 2024. arXiv:2104.09864.
 7. T. Kerssies, N. Cavagnero, A. Hermans, N. Norouzi, G. Averta, B. Leibe, G. Dubbelman, D. de Geus. **Your ViT is Secretly an Image Segmentation Model** (EoMT). *CVPR*, 2025. arXiv:2503.19108.
 8. B. Cheng, I. Misra, A. Schwing, A. Kirillov, R. Girdhar. **Masked-attention Mask Transformer for Universal Image Segmentation** (Mask2Former). *CVPR*, 2022. arXiv:2112.01527.
 9. B. Cheng, A. Schwing, A. Kirillov. **Per-Pixel Classification is Not All You Need for Semantic Segmentation** (MaskFormer). *NeurIPS*, 2021. arXiv:2107.06278.

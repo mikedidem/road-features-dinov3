@@ -43,7 +43,7 @@ the map continuously.
 
 The perception stage of such a pipeline faces a specific difficulty: the target objects are small
 and thin. In BDD100K at 1024 px width, the median pole is 7 px wide and the median traffic light
-10 px, below the 16 × 16 px patch size of a ViT-S/16 encoder. Aggregate segmentation metrics
+11 px, below the 16 × 16 px patch size of a ViT-S/16 encoder. Aggregate segmentation metrics
 obscure this regime, because they are dominated by large, well-segmented regions such as road and
 building.
 
@@ -81,13 +81,13 @@ documented design ([§10](docs/REPORT.md#10-drift-monitoring)).
 |---|---|
 | **Model** | DINOv3 ViT-S/16 (21.6 M parameters) with an EoMT mask-transformer head, fine-tuned for road, pole, traffic sign, traffic light and other |
 | **Best result** | Joint training on BDD100K + Mapillary Vistas: **0.791 mIoU on the Mapillary test set and 0.727 on BDD100K (clean)** |
-| **Rigour** | Paired bootstrap 95% intervals for every comparison. Decisions were made on validation, and the test sets were scored once per model. |
+| **Rigour** | Paired bootstrap 95% intervals for the key model comparisons. Final settings were chosen on validation, and each final model was scored once on the held-out test sets. |
 | **Data quality** | The label audit found a lane-marking mapping error in my own data preparation (fixed), and **36 corrupted BDD100K test masks** (reported separately) |
 | **Key finding** | Joint training outperforms weight merging (model soups, TIES) and output ensembles. Where data cannot be pooled, a linear merge is the strongest fallback. |
-| **Where it fails** | Small objects: more than 32×32 px, found 76–97% of the time; under 8×8 px, only 3–45% |
+| **Where it fails** | Small objects. For the joint model, poles, signs and lights larger than 32×32 px are found 80–97% of the time; those under 8×8 px, 7–41%. |
 | **Mapping** | Phone video → segmentation → VGGT poses and depth → objects with lat/lon → compared with OpenStreetMap |
 | **Production** | Docker API and batch video job on AWS (S3, EC2, IAM, API Gateway, CloudWatch) |
-| **Speed** | 3.2× faster on GPU (349 → 108 ms per image) for −0.3 mIoU. Naive CPU int8 quantization was tested and rejected: 4% faster, −27 points on BDD, poles hit hardest. |
+| **Speed** | 3.0× faster on GPU at batch size 1 (349 → 115 ms per image, RTX 2060 SUPER) for −0.3 mIoU. Naive CPU int8 quantization was tested and rejected: 4% faster, −27 points on BDD, poles hit hardest. |
 | **Monitoring** | A label-free drift monitor whose CloudWatch alarm is the retraining trigger |
 
 <p align="center"><img src="docs/images/test_results.png" width="680" alt="Test mIoU of every model on Mapillary and BDD100K"></p>
@@ -95,7 +95,7 @@ documented design ([§10](docs/REPORT.md#10-drift-monitoring)).
 <p align="center"><img src="docs/images/progression.png" width="680" alt="BDD100K validation mIoU at each stage of the project"></p>
 
 <table><tr>
-<td width="50%"><img src="docs/images/web_map.jpg" alt="Detections from my video on the map, compared with OpenStreetMap"><br><sub>Detections placed on the map and compared with OpenStreetMap: 4 agree, 6 missed, 37 candidate additions.</sub></td>
+<td width="50%"><img src="docs/images/web_map.jpg" alt="Detections from my video on the map, compared with OpenStreetMap"><br><sub>Detections placed on the map and compared with OpenStreetMap: 4 agree, 6 in-view OpenStreetMap features unmatched, 37 candidate additions.</sub></td>
 <td width="50%"><img src="docs/images/drift_signal.png" alt="Model confidence as a drift signal"><br><sub>Drift signal: confidence drops at night and when the camera points away from the street.</sub></td>
 </tr></table>
 
@@ -105,17 +105,17 @@ documented design ([§10](docs/REPORT.md#10-drift-monitoring)).
 |---|---|---|
 | 1 | Corrected the IoU metric inherited from the starting code | the same model: 0.418 before, **0.478** after |
 | 2–3 | Frozen backbone with a linear head; resolution pilot; 50-epoch schedule | input resolution is the dominant factor; 0.565 |
-| 4 | Cross-entropy vs OHEM vs Dice | the loss is not the bottleneck; the 1/16 output stride is |
-| 5 | A 1/4-resolution detail head (own design) | 0.675; pole IoU doubled |
+| 4 | Cross-entropy vs OHEM vs Dice | the loss is not the bottleneck; hypothesis: the 1/16 output stride |
+| 5 | A 1/4-resolution detail head (own design), at 1024 px input | 0.675; pole IoU doubled (head and resolution changed together) |
 | 6 | LoRA, rank 32 | 0.651; not pursued further |
 | 7 | Published DINOv3 EoMT, zero-shot | 0.701 without task training; adopted as the base model |
 | 8 | **Label audit** | mapping error corrected; corrupted BDD masks identified and reported |
-| 9 | Full fine-tuning: BDD-only, Mapillary-only, joint | |
+| 9 | Full fine-tuning: BDD-only, Mapillary-only, joint | validation mIoU: BDD-only 0.748 (BDD); Mapillary-only 0.796 (Mapillary); joint 0.764 (BDD), 0.795 (Mapillary) |
 | 10–11 | Merging and ensembles vs joint training, on held-out test sets with bootstrap intervals | **joint training matches or exceeds every alternative on both test sets** |
 | 12 | Size-stratified error analysis | failures concentrate on small objects, absorbed into background |
 | 13 | Mapping prototype on a Chicago drive | end-to-end pipeline, compared against OpenStreetMap |
 | 14 | Docker service on AWS | $1.70 per video hour on CPU |
-| 15 | Latency optimization and quantization | 3.2× on GPU; int8 on CPU rejected (accuracy) |
+| 15 | Latency optimization and quantization | 3.0× on GPU at batch 1; int8 on CPU rejected (accuracy) |
 | 16 | Drift monitoring | aggregate confidence as a label-free retraining trigger |
 
 ## Scope and future work
@@ -127,13 +127,19 @@ research question within it. Each choice is documented, with its effect on the c
 - **Scope decisions:** 5,000-image training subsets (so every method was compared on the same
   data); one training run per final model; four map classes; per-frame segmentation; mapping shown
   on one drive; a CPU server for the public demo.
-- **Future work, in priority order:**
-  1. tracking objects across video frames;
-  2. lane markings and road boundaries as new classes;
-  3. full-data training with multiple seeds;
-  4. measuring mapping accuracy with GPS/IMU and surveyed positions;
-  5. small-object methods;
-  6. closing the retraining loop behind the drift alarm.
+- **Future work, in priority order**, each framed as a question for the next experiment:
+  1. **Small-object recall:** compare higher input resolution and targeted tiling at comparable
+     inference budgets, reporting recall by object size and class alongside mIoU.
+  2. **Map accuracy:** use GPS/IMU camera poses and independently surveyed object locations to
+     measure position error, missed objects and duplicate detections.
+  3. **Tracking across frames:** test whether combining observations improves object recall and
+     localisation and reduces duplicates on the same surveyed routes.
+  4. **Robustness of the model ranking:** repeat the joint-versus-merge comparison across training
+     seeds, then measure the effect of the full training splits.
+  5. **Extended label set:** lane markings and road boundaries, with consistent definitions across
+     datasets and metrics suited to lines and boundaries.
+  6. **Drift alarm validation** before automating retraining: how often it catches real
+     performance drops, and how often it raises false alarms across cameras and conditions.
 
 ## Repository layout
 
@@ -144,9 +150,10 @@ src/img_seg/            model code: metric, heads, losses, LoRA, merging/ensembl
 notebooks/              Colab notebooks: dataset preparation, fine-tuning, merging, test evaluation
 tools/audit/            label audit, test scoring with bootstrap intervals, error analysis
 tools/loop_map/         video → segmentation → VGGT → 3D → map → OpenStreetMap comparison
-tools/latency_study.py, quantization_study.py, drift_signal.py, report_figures.py, pipeline_figure.py
+tools/latency_study.py, fusion_agreement.py, quantization_study.py, drift_signal.py, report_figures.py, pipeline_figure.py
 deploy/                 Docker service, batch video job, AWS scripts, step-by-step DEPLOY.md
-tests/                  unit tests for merging and ensembles (run in CI)
+data/                   split id lists and preparation manifests (datasets themselves not included)
+tests/                  unit tests: merging, ensembles, evaluation caches (run in CI)
 train_segmentation.py   frozen-backbone and LoRA training (early stages); evaluate_/infer_seg_* alongside
 ```
 
@@ -161,10 +168,13 @@ docker run --gpus all -p 8080:8080 -v /path/to/models:/models -e MODEL_URI=/mode
 # open http://localhost:8080
 ```
 
-Training, evaluation and the AWS deployment are described step by step in
-[`docs/REPORT.md` §12](docs/REPORT.md#12-repository-layout-and-how-to-reproduce) and
-[`deploy/DEPLOY.md`](deploy/DEPLOY.md). The datasets aren't included; get them from their official
-sites.
+Step-by-step instructions for training and evaluation are given in
+[`docs/REPORT.md` §12](docs/REPORT.md#12-repository-layout-and-how-to-reproduce), and for the AWS
+deployment in [`deploy/DEPLOY.md`](deploy/DEPLOY.md).
+
+The datasets are not redistributed with this repository. BDD100K and Mapillary Vistas can be
+obtained from their official websites under their respective licences. The exact image ids of
+every split, and the preparation settings, are provided in [`data/`](data/README.md).
 
 ## Acknowledgements
 

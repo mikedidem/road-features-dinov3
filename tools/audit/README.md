@@ -15,6 +15,8 @@ Report sections 2, 5 and 6 describe the results.
 | 7 | `final_test.py` | The final test table used in the report |
 | 8 | `error_analysis.py`, `error_report.py`, `error_figures.py` | Per-object recall by size, false alarms, confusions, day vs night; figures |
 | — | `corrupt_examples.py` | The figure of corrupted BDD masks |
+| — | `object_widths.py` | Object widths per class in a training archive (report section 1) |
 
-Each script's docstring gives its exact command line. Data paths default to the folder next to
-the repository; set `DATA_ROOT` to point elsewhere.
+Each script's docstring gives its exact command line. Prepared archives are read from `DATA_ROOT`
+(default: the folder that contains the repository) and the original downloads from
+`RAW_DATA_ROOT` (default: `DATA_ROOT/raw`); see [`data/README.md`](../../data/README.md).

@@ -98,20 +98,28 @@ def prepare_test_set(archive: Path, out_dir: Path, max_side: int = MAX_SIDE,
                      workers: int | None = None) -> list[ImageMaskPair]:
     """Extract and resize a test archive into ``out_dir/images`` and ``out_dir/masks``.
 
-    Runs once: a marker file makes later calls return the prepared pairs immediately.
+    Runs once per input: a marker file records the archive (name and size) and ``max_side``,
+    and later calls with the same inputs return the prepared pairs immediately. If the archive
+    or the resize setting changed, the folder is rebuilt instead of silently reused.
     The archive is first copied next to ``out_dir``, because random reads over a network
     drive (e.g. Google Drive in Colab) are slow.
     """
     out_dir = Path(out_dir)
-    if not (out_dir / _PREPARED_MARKER).is_file():
-        local_archive = _copy_if_needed(Path(archive), out_dir.parent)
+    archive = Path(archive)
+    plan = json.dumps({'archive': archive.name, 'bytes': archive.stat().st_size, 'max_side': max_side},
+                      sort_keys=True)
+    marker = out_dir / _PREPARED_MARKER
+    if marker.is_file() and marker.read_text().strip() != plan:
+        shutil.rmtree(out_dir)  # prepared from a different archive or resize setting
+    if not marker.is_file():
+        local_archive = _copy_if_needed(archive, out_dir.parent)
         members = _test_members(local_archive)
         (out_dir / 'images').mkdir(parents=True, exist_ok=True)
         (out_dir / 'masks').mkdir(parents=True, exist_ok=True)
         jobs = [(local_archive, image, mask, out_dir, max_side) for image, mask in members]
         with ProcessPoolExecutor(workers) as pool:
             list(pool.map(_resize_pair, *zip(*jobs), chunksize=8))  # list() re-raises worker errors
-        (out_dir / _PREPARED_MARKER).write_text(f'{len(members)} pairs, max side {max_side}\n')
+        marker.write_text(plan)
     return load_pairs(out_dir)
 
 

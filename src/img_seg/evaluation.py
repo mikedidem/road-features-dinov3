@@ -9,6 +9,7 @@ set, at the mask's resolution, with ignore pixels (255) excluded.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -110,19 +111,37 @@ def score(predict: Predictor, pairs: Sequence[ImageMaskPair], lookup: np.ndarray
     return Score.from_metric(metric, len(pairs), seconds, [pair.image.stem for pair in pairs], per_image)
 
 
+def fingerprint(pairs: Sequence[ImageMaskPair], *extra: object) -> str:
+    """A short hash identifying an evaluation's inputs: the image ids, plus anything in ``extra``
+    (for example the model file and its size). Stored with each result so that a result computed
+    on different inputs is never reused under the same name."""
+    digest = hashlib.sha1()
+    for item in [pair.image.name for pair in pairs] + [str(part) for part in extra]:
+        digest.update(item.encode() + b'\n')
+    return digest.hexdigest()[:16]
+
+
 class ResultsStore:
-    """Test results in one JSON file, keyed by (model, test set), saved after every change."""
+    """Test results in one JSON file, keyed by (model, test set), saved after every change.
+
+    Pass ``inputs`` (see :func:`fingerprint`) to ``put`` and ``get``: ``get`` then returns
+    ``None`` for a stored result whose inputs differ, so it is recomputed rather than reused.
+    """
 
     def __init__(self, path: Path):
         self.path = Path(path)
         self._results = json.loads(self.path.read_text()) if self.path.is_file() else {}
 
-    def get(self, model: str, test_set: str) -> dict | None:
-        return self._results.get(self._key(model, test_set))
+    def get(self, model: str, test_set: str, inputs: str | None = None) -> dict | None:
+        result = self._results.get(self._key(model, test_set))
+        if result is not None and inputs is not None and result.get('inputs', inputs) != inputs:
+            return None  # computed on different inputs: stale
+        return result
 
-    def put(self, model: str, test_set: str, result: Score, **details: object) -> None:
+    def put(self, model: str, test_set: str, result: Score, inputs: str | None = None,
+            **details: object) -> None:
         self._results[self._key(model, test_set)] = {
-            'model': model, 'test_set': test_set, **details, **asdict(result)}
+            'model': model, 'test_set': test_set, 'inputs': inputs, **details, **asdict(result)}
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text(json.dumps(self._results, indent=2))
 

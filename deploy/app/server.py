@@ -35,7 +35,7 @@ async def only_through_gateway(request, call_next):
     return await call_next(request)
 segmenter = Segmenter(os.environ.get('MODEL_URI', '/models/model.pt'), half=os.environ.get('HALF', '0') == '1')
 WINDOW = 500
-latencies, served_at, confidences, low_conf = (deque(maxlen=WINDOW) for _ in range(4))
+latencies, served_at, confidences, low_conf, fg_conf = (deque(maxlen=WINDOW) for _ in range(5))
 started = time.time()
 total = 0
 # Public demo protection: one model call at a time (others get 503 after a short wait), a per-client
@@ -148,18 +148,29 @@ def run_prediction(data: bytes, overlay_png: bool, max_side: int):
     served_at.append(time.time())
     confidences.append(p.mean_confidence)
     low_conf.append(p.low_confidence_share)
+    if not np.isnan(p.foreground_confidence):  # frames with no pole, sign or light have none
+        fg_conf.append(p.foreground_confidence)
     total += 1
     return body
 
 
 @app.get('/metrics')
 def metrics():
-    lat = np.array(latencies) if latencies else np.array([np.nan])
-    span = served_at[-1] - served_at[0] if len(served_at) > 1 else float('nan')
+    def mean(values):
+        return round(float(np.mean(values)), 4) if values else None
+
+    def pct(values, q):
+        return round(float(np.percentile(values, q)), 1) if values else None
+
+    span = served_at[-1] - served_at[0] if len(served_at) > 1 else 0.0
+    # Every value is a finite number or null, so the response is valid strict JSON,
+    # including before the first prediction.
     return {'requests_total': total, 'uptime_s': round(time.time() - started),
             'window': len(latencies),
-            'latency_ms': {'p50': float(np.nanpercentile(lat, 50)), 'p95': float(np.nanpercentile(lat, 95)),
-                           'max': float(np.nanmax(lat))},
-            'throughput_rps_window': round((len(served_at) - 1) / span, 2) if span == span and span > 0 else None,
-            'drift_signals_window': {'mean_confidence': float(np.mean(confidences)) if confidences else None,
-                                     'low_confidence_share': float(np.mean(low_conf)) if low_conf else None}}
+            'latency_ms': {'p50': pct(latencies, 50), 'p95': pct(latencies, 95),
+                           'max': round(float(max(latencies)), 1) if latencies else None},
+            'throughput_rps_window': round((len(served_at) - 1) / span, 2) if span > 0 else None,
+            'drift_signals_window': {'mean_confidence': mean(confidences),
+                                     'low_confidence_share': mean(low_conf),
+                                     'foreground_confidence': mean(fg_conf),
+                                     'foreground_frames': len(fg_conf)}}

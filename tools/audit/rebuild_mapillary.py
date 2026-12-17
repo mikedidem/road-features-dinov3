@@ -7,6 +7,11 @@ label is resized exactly as before (nearest-neighbour to the existing mask's siz
 
     python rebuild_mapillary.py <old zip> <new zip> <5k|test>
 """
+import os as _os
+from pathlib import Path as _P
+ROOT = str(_P(__file__).resolve().parents[2])  # the repository root
+DATA = _os.environ.get('DATA_ROOT', str(_P(ROOT).parent))  # where the prepared dataset zips live
+RAW = _os.environ.get('RAW_DATA_ROOT', DATA + '/raw')  # the original BDD100K and Mapillary downloads
 import io
 import json
 import sys
@@ -19,7 +24,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from analyze import IGNORE, ROAD, UNCLEAR, mapillary_new, mapillary_old  # noqa: E402
 
-RAW = 'D:/datasets/mappilary v2.0.zip'
+RAW = RAW + '/mappilary v2.0.zip'
 # Decided on Mapillary *validation* (analyze.py section 2): surfaces the BDD-convention models
 # call road >= 87% -> road; split surfaces (32-80% road) -> ignore.
 DECISION = {'construction--flat--bike-lane': ROAD, 'construction--flat--service-lane': ROAD,

@@ -4,8 +4,9 @@
 """
 from pathlib import Path as _P
 import os as _os
-ROOT = str(_P(__file__).resolve().parents[2])  # the dinov3_stack folder
+ROOT = str(_P(__file__).resolve().parents[2])  # the repository root
 DATA = _os.environ.get('DATA_ROOT', str(_P(ROOT).parent))  # where the dataset zips live
+RAW = _os.environ.get('RAW_DATA_ROOT', DATA + '/raw')  # the original BDD100K and Mapillary downloads
 
 import argparse
 import json
@@ -22,7 +23,7 @@ MODEL_NAMES = {'zeroshot': 'Zero-shot (Cityscapes)', 'bdd': 'Fine-tuned on BDD10
 ROAD, POLE, SIGN, LIGHT, OTHER, IGNORE = 0, 1, 2, 3, 4, 255
 
 # ------------------------------------------------------------------ label mappings (raw -> ours)
-cfg = json.loads(zipfile.ZipFile('D:/datasets/mappilary v2.0.zip').read('config_v2.0.json'))
+cfg = json.loads(zipfile.ZipFile(RAW + '/mappilary v2.0.zip').read('config_v2.0.json'))
 labels = cfg['labels']
 ID = {l['name']: i for i, l in enumerate(labels)}
 

@@ -65,7 +65,7 @@ import matplotlib.pyplot as plt
 
 from src.img_seg.ensemble import (average_weights, best_class_weights, cached_scores,
                                   ensemble_predictor, ties_merge)
-from src.img_seg.evaluation import ResultsStore, comparison_table, score
+from src.img_seg.evaluation import ResultsStore, comparison_table, fingerprint, score
 from src.img_seg.lightly_finetune import exported_model, lightly_class_scores, lightly_predictor
 from src.img_seg.street_scene import CLASS_NAMES, extract_dataset, load_pairs, prepare_test_set
 
@@ -151,13 +151,14 @@ settings = {name: linear_merge(alpha) for name, alpha in linear_settings.items()
 settings |= {name: ties(scale) for name, scale in ties_settings.items()}
 
 for setting, build in settings.items():
-    pending = [name for name in DATASETS if sweep.get(setting, name) is None]
+    pending = [name for name in DATASETS if sweep.get(setting, name, fingerprint(val_sets[name])) is None]
     if not pending:
         continue
     print(f'{setting} ...', flush=True)
     predict, lookup = lightly_predictor(build())
     for name in pending:
-        sweep.put(setting, name, score(predict, val_sets[name], lookup, progress_every=0))
+        sweep.put(setting, name, score(predict, val_sets[name], lookup, progress_every=0),
+                  inputs=fingerprint(val_sets[name]))
     del predict
     torch.cuda.empty_cache()
 
@@ -228,13 +229,14 @@ finalists = {
 }
 
 for model_name, build in finalists.items():
-    pending = [name for name in test_sets if results.get(model_name, name) is None]
+    pending = [name for name in test_sets if results.get(model_name, name, fingerprint(test_sets[name])) is None]
     if not pending:
         continue
     predict, lookup = build()
     for name in pending:
         print(f'Scoring {model_name} on {name} ...', flush=True)
-        results.put(model_name, name, score(predict, test_sets[name], lookup), source='ensemble_merge.ipynb')
+        results.put(model_name, name, score(predict, test_sets[name], lookup),
+                    inputs=fingerprint(test_sets[name]), source='ensemble_merge.ipynb')
     del predict
     torch.cuda.empty_cache()
 

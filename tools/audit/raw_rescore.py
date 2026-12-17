@@ -14,8 +14,9 @@ Resumable: results are saved every 100 images and finished images are skipped.
 """
 from pathlib import Path as _P
 import os as _os
-ROOT = str(_P(__file__).resolve().parents[2])  # the dinov3_stack folder
+ROOT = str(_P(__file__).resolve().parents[2])  # the repository root
 DATA = _os.environ.get('DATA_ROOT', str(_P(ROOT).parent))  # where the dataset zips live
+RAW = _os.environ.get('RAW_DATA_ROOT', DATA + '/raw')  # the original BDD100K and Mapillary downloads
 
 import argparse
 import io
@@ -32,8 +33,8 @@ sys.path.insert(0, str(PROJECT))
 from src.img_seg.evaluation import class_lookup  # noqa: E402
 
 MAX_SIDE = 1024
-MAPILLARY = 'D:/datasets/mappilary v2.0.zip'
-BDD_SEG, BDD_IMG = 'D:/datasets/bdd100k_seg_maps.zip', 'D:/datasets/bdd100k_images_10k.zip'
+MAPILLARY = RAW + '/mappilary v2.0.zip'
+BDD_SEG, BDD_IMG = RAW + '/bdd100k_seg_maps.zip', RAW + '/bdd100k_images_10k.zip'
 TESTS = Path(DATA + '/street_scene_test')
 RUNS = PROJECT / 'outputs'
 MODELS = {
