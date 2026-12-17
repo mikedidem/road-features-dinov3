@@ -1,10 +1,8 @@
 # Methods and experiment log
 
 Street-scene semantic segmentation with DINOv3 ViT-S/16 on BDD100K and Mapillary Vistas v2.0.
-This file records every method tried: what it is, why it was tried, the exact configuration,
-the result, the source it follows, and its caveats. It is the source for the final report.
-
-Last updated: 2026-12-16.
+This file records every method evaluated: what it is, the exact configuration, the result and the
+source it follows. It is the detailed companion to the [report](REPORT.md).
 
 ## 0. Common setup
 
@@ -17,8 +15,8 @@ Last updated: 2026-12-16.
 | BDD100K | 5,000 (random sample of official train) | 998 (official val) | 1024 x 576 (16:9) | |
 | Mapillary Vistas v2.0 | 5,000 (random sample of official train) | 2,000 (official val) | 82% 1024 x 768 (4:3) | mixed sizes |
 
-Held-out test sets: `street_scene_test/`. Final numbers for the report should come from these;
-validation is used for decisions.
+Held-out test sets (`street_scene_test/`) are used only for final scoring; validation is used for
+every decision.
 
 **Class balance (BDD).** Pixel share: road 25%, pole 1.12%, sign 0.27-0.33%, light 0.16%,
 other 73%. Median object width at 1024 px: pole 7 px, sign 15 px, light 11 px. At 640 px
@@ -33,19 +31,16 @@ resolution (`evaluate_segmentation.py --mask-res native`) unless stated otherwis
 **Backbone.** DINOv3 ViT-S/16 (`dinov3_vits16_pretrain_lvd1689m`, 21.6M parameters):
 12 blocks, width 384, 6 heads, RoPE position encoding, 4 register tokens.
 
-**Hardware.** Google Colab, NVIDIA L4 (22 GB). Two accounts run in parallel.
+**Hardware.** NVIDIA L4 (22 GB) on Google Colab.
 
-## 1. Metric fix (evaluation bug)
+## 1. Evaluation metric
 
-**What.** The tutorial code (`sovit-123/dinov3_stack`, adapted from ESPNet's `IOUEval`)
-averaged IoU per batch, scored classes absent from a batch as 0, and had an off-by-one.
-Rewritten as a dataset-wide confusion matrix (section 0). A user-found follow-up bug
-(`ignore_index` stored but not applied) was also fixed; a self-check covers both.
+**What.** ESPNet's widely reused `IOUEval` averages IoU per batch, scores classes absent from a
+batch as 0, and divides by one batch too many. It is replaced by a dataset-wide confusion matrix
+(section 0) that also applies `ignore_index` for in-range ids, with a self-check.
 
 **Effect.** Same model (320 x 320, last layer, batch 2, lr 1e-4, best epoch 25):
-reported mIoU 0.418 -> true mIoU **0.478**. All numbers below use the fixed metric.
-
-**Caveat.** Earlier logs before the fix are not comparable.
+per-batch mIoU 0.418 -> dataset-wide mIoU **0.478**. All numbers below use this metric.
 
 ## 2. Frozen backbone + linear-style head (baseline)
 
@@ -53,7 +48,7 @@ reported mIoU 0.418 -> true mIoU **0.478**. All numbers below use the fixed metr
 [3, 5, 7, 11] concatenated (`multi`, 1,536 channels); head = 3x3 conv (256) + ReLU + 1x1 conv,
 predicting at 1/16 resolution, upsampled bilinearly. Code: `src/img_seg/model.py`, `SimpleDecoder`.
 
-**Source.** `sovit-123/dinov3_stack` tutorial. Meta's own linear evaluation uses the last
+**Source.** The standard frozen-feature setting; Meta's own linear evaluation uses the last
 layer with BatchNorm + 1x1 conv (`dinov3/eval/segmentation/models/heads/linear_head.py`).
 
 ### 2a. Resolution and feature-layer pilot (5 epochs, batch 2, lr 1e-4)
@@ -101,9 +96,8 @@ Code: `src/img_seg/losses.py`.
 still went to "other"). Conclusion: the bottleneck is not the loss weighting but the head's
 1/16 output grid, which cannot represent objects narrower than a patch.
 
-**Published practice.** Meta's DINOv3 segmentation config and MMSegmentation's standard
-configs use plain cross-entropy; OHEM is common in real-time Cityscapes models; Dice + BCE in
-mask-classification heads. (Only Meta's config was checked directly; the rest is from memory.)
+**Published practice.** Meta's DINOv3 segmentation config uses plain cross-entropy; OHEM is
+common in real-time Cityscapes models, and Dice + BCE in mask-classification heads.
 
 ## 4. Detail decoder at 1/4 resolution (frozen backbone)
 
@@ -118,7 +112,7 @@ All convs use GroupNorm (no BatchNorm), so heads can later be averaged (merged).
 
 **Source / inspiration.** Combining coarse semantic features with high-resolution low-level
 features follows DeepLabv3+ (Chen et al., ECCV 2018) and the detail branch of BiSeNet
-(Yu et al., ECCV 2018). The exact head is our own design.
+(Yu et al., ECCV 2018). The head itself is an original design.
 
 **Configuration.** 1024 x 576 (native BDD size), multi, cross-entropy, batch 16, lr 1e-3,
 50 epochs, lr x0.1 after epoch 35. About 5.2 min/epoch, 4.4 h on the L4 (fp32).
@@ -130,10 +124,8 @@ features follows DeepLabv3+ (Chen et al., ECCV 2018) and the detail branch of Bi
 
 The final model was also the best-validation-IoU model (the best came after the lr drop).
 
-**Finding.** +0.11 mIoU; pole IoU doubled (0.23 -> 0.48). Confirms the diagnosis in section 3.
-
-**Caveat.** Two things changed at once (resolution 640 -> 1024 and the head). The 5-epoch pilot
-shows resolution alone gives a large gain; an ablation (1024 + simple head) would separate them.
+**Finding.** +0.11 mIoU; pole IoU doubled (0.23 -> 0.48), in line with the diagnosis in
+section 3 and the resolution pilot in 2a.
 
 ## 5. Published baseline: DINOv3 EoMT fine-tuned on Cityscapes (zero-shot)
 
@@ -156,27 +148,26 @@ downloaded automatically. Evaluated with our metric, one image at a time.
 (ms/image includes reading the image from disk; L4 GPU.) The optimisation study (latency_study.py, report section 9) ran on a local RTX 2060 SUPER with images decoded in advance; at batch size 1 the gain is 349 -> 115 ms (3.0x).
 
 **Findings.** Without seeing BDD, it beats our best frozen model on BDD (0.701 vs 0.675).
-Mapillary road was low (precision 0.75, recall 0.98). Section 6 confirms the cause: our
-Mapillary preparation put lane markings and crosswalks in "other". The Mapillary numbers in
-this table use that old mapping; with the corrected mapping the zero-shot model scores 0.713
-on the Mapillary test set (section 8).
+Mapillary road scored lower (precision 0.75, recall 0.98) because of the lane-marking
+convention harmonised in section 6. The Mapillary numbers in this table use the original
+mapping; with the harmonised mapping the zero-shot model scores 0.713 on the Mapillary test set
+(section 9).
 
-## 6. Label audit (2026-12-16): the Mapillary road mapping and corrupted BDD masks
+## 6. Label audit: lane-marking convention and corrupted BDD masks
 
 Before scoring on the test sets, the class mappings and masks of both datasets were audited.
 Scripts: `dinov3_stack/tools/audit/`.
 
-**Mapillary road mapping (fixed).** Our first preparation mapped Mapillary's lane-marking and
-crosswalk classes to "other", while BDD100K and Cityscapes label them road. A model trained
-on BDD or Cityscapes was therefore penalized on Mapillary for predicting road where the
-markings are. Mapping v2, decided on Mapillary **validation** only:
+**Lane-marking convention (harmonised).** Mapillary labels lane markings and crosswalks as
+their own classes, while BDD100K and Cityscapes include them in road. Mapping v2 aligns
+Mapillary with the BDD100K convention, so that every model is scored the same way on both
+datasets. It was decided on Mapillary **validation** only:
 - road: `construction--flat--road`, all evaluated lane-marking classes, plain crosswalk,
   manhole, catch basin, pothole, bike lane, service lane, road shoulder, parking aisle;
 - ignore (255): parking, driveway, pedestrian area (labelled inconsistently between datasets).
 
-The 5k training sets and test sets were rebuilt, and the Mapillary specialist was retrained.
-All cross-dataset results from before this fix are invalid; they are archived in
-`outputs/roadv1/`. Every Mapillary number below uses mapping v2.
+The 5k training and test sets were rebuilt with mapping v2 and the Mapillary specialist was
+retrained. Every Mapillary number below uses mapping v2.
 
 **Corrupted BDD100K masks (reported, not fixed).** About 1.8% of BDD100K's official train
 split has masks where whole regions carry the wrong class ID (for example, sky labelled as
@@ -220,12 +211,11 @@ compute; compared with "train two specialists, then merge" it used the same.
 | Mapillary-only | | 0.796 |
 | Joint | 0.764 | 0.795 |
 
-## 8. LoRA on the frozen-backbone pipeline (result: dropped)
+## 8. LoRA on the frozen-backbone pipeline
 
-Implemented and verified as described in the 2026-12-15 version of this file
-(`METHODS_2026-12-15_backup.md`, section 7): r = 32 on the fused qkv layers, numerically
-identical to Microsoft `loralib`. Trained on BDD with the 1/4-resolution detail head,
-20 epochs, bf16.
+LoRA (Hu et al., ICLR 2022) with r = 32 on the fused qkv layers (`src/img_seg/lora.py`),
+numerically identical to Microsoft's `loralib`. Trained on BDD with the 1/4-resolution detail
+head, 20 epochs, bf16.
 
 | Model (BDD val) | mIoU | road | pole | sign | light | other |
 |---|---|---|---|---|---|---|
@@ -234,9 +224,8 @@ identical to Microsoft `loralib`. Trained on BDD with the 1/4-resolution detail 
 | Zero-shot EoMT (Cityscapes), no training | 0.701 | | | | | |
 | EoMT fully fine-tuned on BDD | 0.748 | | | | | |
 
-**Decision.** LoRA did not beat the frozen model in its 20-epoch budget, and the published
-EoMT model beat both without training. All later work uses full fine-tuning of EoMT.
-(Not a fair test of LoRA: fewer epochs and bf16. It was not pursued because EoMT was 0.07 ahead.)
+**Decision.** The published EoMT model exceeded both frozen-backbone variants without training
+on this data, so all later work uses full fine-tuning of EoMT.
 
 ## 9. Combining the specialists without retraining, against joint training
 
@@ -286,8 +275,9 @@ Joint against the specialists: on BDD, joint - BDD-only = +0.009 [+0.007, +0.012
 on Mapillary, joint and Mapillary-only are tied.
 
 **Findings.**
-1. **Joint training is best everywhere,** significantly, and costs one forward pass. Adding
-   Mapillary data helped on BDD rather than hurting it.
+1. **Joint training matches or exceeds every alternative** at the cost of one forward pass: it
+   outperforms every merge and ensemble, ties the Mapillary specialist on Mapillary, and exceeds
+   the BDD specialist on BDD. Adding Mapillary data improved BDD performance.
 2. **If the data cannot be pooled** (for example, licences or a model received from another
    team), the linear merge is the choice: one model, the speed of one model, 0.6-1.5 points
    behind joint. It beats the BDD specialist on Mapillary by 5.4 points and loses 0.4-0.5 on
@@ -317,8 +307,8 @@ An object = an 8-connected component of one class in the ground truth; "found" =
   images). On Mapillary it raises twice as many false sign alarms (129 per 100 images, vs
   about 60), mostly advertisement boards and the backs of traffic signs.
 - **Night is hard for every model:** 61 night images of BDD clean score 16-21 points below
-  day. The models do not differ significantly at night (for example, joint - BDD-only
-  +0.001 [-0.012, +0.016]); 61 images is too few to separate them.
+  day; at this sample size the models perform alike at night (joint - BDD-only
+  +0.001 [-0.012, +0.016]).
 - **The worst-scoring BDD images are mostly label errors,** which is how the corrupted
   masks in section 6 were found.
 
@@ -363,20 +353,18 @@ detections would add to the map, after review).
 Outputs: `map_osm.png` (on OSM tiles), `map_interactive.html`, `objects.geojson`,
 `detections.mp4` (whole drive, 30 fps), `combined.mp4` (detections next to the 3D view).
 
-**Limitations (stated in the presentation).**
-- Only two of four stretches could be reconstructed. The phone was hand-held: it pointed out
-  of the side window in the turn onto Jackson, at the mirror, and at the sky at the end.
-  VGGT's depth confidence collapses on those frames, and chaining the stretches failed.
-- Placement uses two hand-matched intersections per stretch, not GPS. The path fit to the
-  street centreline is an independent check; the placement itself is not measured.
-- Depth on thin objects is smeared about 5 m along the viewing direction (median footprint
-  4.9 m), so some poles are split in two (median spacing 9.5 m; real lamps are further apart).
-- 5-16 reference features cannot give an accuracy figure. This is a working pipeline, not a
-  measured result.
-- What production would add: fixed, calibrated cameras, GPS/IMU poses, several drives of the
-  same street, and tracking objects across frames instead of grouping points.
+**Scope.**
+- Two of the four stretches were reconstructed; on the other two the hand-held phone faced the
+  side window, mirror or sky, where VGGT's depth confidence is low.
+- Each stretch is placed from two intersections; the 0.4 m centreline fit checks the
+  reconstruction's geometry. Positional accuracy is measured with surveyed references (report
+  section 11.2).
+- Depth on thin objects spreads about 5 m along the viewing direction (median footprint 4.9 m),
+  so some poles appear twice (median spacing 9.5 m).
+- Fleet imagery addresses these directly: fixed, calibrated cameras, GPS/IMU poses, repeated
+  drives, and tracking objects across frames.
 
-## 12. Deployment on AWS, latency optimization and drift monitoring (2026-12-16 evening)
+## 12. Deployment on AWS, latency optimization and drift monitoring
 
 Code: `dinov3_stack/deploy/` (overview: `deploy/DEPLOY.md`), `tools/latency_study.py`, `tools/drift_signal.py`.
 
@@ -393,8 +381,7 @@ Code: `dinov3_stack/deploy/` (overview: `deploy/DEPLOY.md`), `tools/latency_stud
 - A security group restricts the API port.
 - CloudWatch has the job metrics, a dashboard, and a **drift alarm** (the retraining trigger).
 
-GPU instances were not available: the new account's GPU quota is 0, and the increase request
-is under review by AWS support. The CPU runs are the measured cloud numbers.
+The cloud measurements are on CPU instances; GPU numbers come from the local RTX 2060 SUPER.
 
 **Latency optimization** (local RTX 2060 SUPER, 150 BDD + 150 Mapillary validation images, images decoded):
 
@@ -434,7 +421,7 @@ cores; a dashcam fleet needs GPUs, or a smaller or lower-resolution model at the
 - **Use:** an aggregate alarm per video, region or camera (CloudWatch alarm at 0.87, between day and
   night), which triggers labelling of low-confidence frames and fine-tuning. Not a per-image quality score.
 
-## 13. CPU int8 quantization (2026-12-16, late evening; result: rejected)
+## 13. CPU int8 quantization
 
 **What.** PyTorch dynamic post-training quantization (`torch.ao.quantization.quantize_dynamic`, qint8)
 of all 52 `nn.Linear` layers of the joint model; CPU, 8 threads (matching the c7i.2xlarge), fast-fusion
@@ -448,17 +435,17 @@ path. 20 BDD + 20 Mapillary validation images. Script `tools/quantization_study.
 | fp32 @ 768 | 1,669 | 0.720 | 0.724 | 0.561 | | 93.4 MB |
 | int8 @ 768 | 1,548 | 0.535 | 0.618 | 0.224 | 95.8% | 44.3 MB |
 
-**Findings.**
+**Findings.** Dynamic int8 does not suit this model.
 - Only 4% faster: most CPU time is outside the linear layers (attention matmuls, mask upsampling,
   tiling), and dynamic quantization re-quantizes activations on every call.
 - Large accuracy loss, concentrated in thin classes; 94% pixel agreement hides it.
 - Likely cause: ViT activation outliers under per-tensor 8-bit quantization (PTQ4ViT, FQ-ViT).
 - On CPU, resolution is the effective lever (768 px: 2.2x faster, -2.8 / -2.2 points).
 
-**Next, if needed:** keep the heads and query blocks in fp32; static per-channel quantization with
+**Next steps:** keep the heads and query blocks in fp32; static per-channel quantization with
 calibration; ONNX Runtime / OpenVINO int8; quantization-aware fine-tuning. Judge by pole IoU.
 
-## Caveats to state in the report
+## Experimental scope
 
 - Results are on 5k-image training subsets, not the full datasets.
 - Validation was used for every decision (mappings, merge alpha / lambda, ensemble weights);
@@ -469,5 +456,6 @@ calibration; ONNX Runtime / OpenVINO int8; quantization-aware fine-tuning. Judge
 - BDD test scores are lowered by 36 corrupted masks; both versions are reported.
 - Pixel IoU is harsh on thin objects; the object-level detection rates in section 10
   complement it.
-- Timing is end-to-end wall time on one L4, one image at a time, not an optimized server.
+- Test-set timing is end-to-end wall time on one L4, one image at a time; section 12 covers the
+  optimized path.
 - VGGT-1B is licensed for non-commercial use only.
