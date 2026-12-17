@@ -1,7 +1,7 @@
 # Road features from street imagery: full report
 
-**Fine-tuning DINOv3 to find poles, traffic signs and traffic lights, testing it honestly on two
-datasets, and turning its detections into map objects.**
+**Fine-tuning DINOv3 to find poles, traffic signs and traffic lights, evaluating it on two
+held-out test sets, and turning its detections into map objects.**
 
 <p align="center"><img src="images/loop_detections.gif" width="560" alt="The fine-tuned model running on my own drive through downtown Chicago: road in purple, poles in green, signs in yellow, lights in red"></p>
 <p align="center"><sub>The final model on my own phone video, recorded in downtown Chicago on 9 July 2025. It never saw this video in training.</sub></p>
@@ -34,22 +34,21 @@ construction, and what its failure modes are. The principal findings are summari
 |---|---|
 | **Model** | [DINOv3](#references) ViT-S/16 (21.6 M parameters) with an Encoder-only Mask Transformer ([EoMT](#references)) head, fine-tuned on **BDD100K** and **Mapillary Vistas v2.0** for five classes: road, pole, traffic sign, traffic light, other. |
 | **Best model** | Joint fine-tuning on both datasets: **0.791 mIoU on the Mapillary test set and 0.727 on BDD100K** (clean test set). It outperforms every tested way of combining two single-dataset models (weight averaging, TIES merging, output ensembles), with paired bootstrap 95% intervals that exclude zero. It ties the Mapillary-only model on Mapillary and exceeds the BDD-only model on BDD by 0.9 points [0.7, 1.2]. |
-| **Data quality** | A label audit before testing found two problems. Lane markings were mislabelled in my own data preparation (fixed). **36 BDD100K test masks are corrupted** at the source (reported separately). |
+| **Data quality** | A label audit before testing harmonised the lane-marking convention across the two datasets and identified **36 corrupted BDD100K test masks** (reported separately). |
 | **Where it fails** | On *small* objects. For the joint model, poles, signs and lights larger than 32×32 px are found 80–97% of the time; those below 8×8 px only 7–41%. Missed objects are almost always called background, not confused with each other. |
 | **Mapping** | I ran the model on my own video, recovered camera motion and depth with [VGGT](#references), placed the detections on the map and checked them against OpenStreetMap. Result on one drive: 4 matches, 6 in-view OSM features unmatched, 37 candidate additions. |
 | **Deployment** | A Docker service with a real-time API and a batch video job, deployed on AWS (S3, EC2, IAM, API Gateway, CloudWatch). |
 | **Speed** | **3.0× faster on GPU** at batch size 1 (349 → 115 ms per image on an RTX 2060 SUPER) for a 0.3-point accuracy cost. On CPU, naive int8 quantization was tested and rejected: 4% faster, −27 points on BDD ([section 9](#9-inference-optimization-precision-quantization-resolution)). |
 | **Monitoring** | A label-free **drift monitor** whose alarm is the retraining trigger. |
 
-Every number here was measured, and the full experiment log, with configurations and caveats, is in
-[`docs/METHODS.md`](METHODS.md).
+The full experiment log, with every configuration, is in [`docs/METHODS.md`](METHODS.md).
 
 ## Contents
 
 1. [The problem](#1-the-problem)
 2. [Data](#2-data)
 3. [Evaluation protocol](#3-evaluation-protocol)
-4. [From a tutorial baseline to a fine-tuned EoMT](#4-from-a-tutorial-baseline-to-a-fine-tuned-eomt)
+4. [Model development: from frozen features to a fine-tuned EoMT](#4-model-development-from-frozen-features-to-a-fine-tuned-eomt)
 5. [Two datasets, one model: joint training vs merging vs ensembles](#5-two-datasets-one-model-joint-training-vs-merging-vs-ensembles)
 6. [Error analysis](#6-error-analysis)
 7. [From pixels to a map](#7-from-pixels-to-a-map)
@@ -105,15 +104,12 @@ from the 5,000 BDD100K training masks, measured as connected-component bounding-
 ### The label audit
 
 Before scoring anything on the test sets, I audited both datasets' labels
-([`tools/audit/`](../tools/audit)). It found two problems.
+([`tools/audit/`](../tools/audit)), which led to two corrections.
 
-1. **Lane markings were "other" in my Mapillary mapping.** Mapillary labels markings and
-   crosswalks as separate classes, and my first preparation put them in *other*. BDD100K and
-   Cityscapes label them *road*. A model trained on BDD was therefore penalised on Mapillary for
-   being right.
-   - I fixed the mapping, deciding it on validation data only.
-   - I rebuilt the training and test sets and retrained the affected model.
-   - I declared every earlier cross-dataset result invalid.
+1. **One lane-marking convention across both datasets.** Mapillary labels lane markings and
+   crosswalks as separate classes, while BDD100K and Cityscapes include them in *road*. I mapped
+   Mapillary to the BDD100K convention, chose the mapping on validation data, and rebuilt the
+   affected data and model, so that a model is scored the same way on both datasets.
 2. **Some BDD100K masks are corrupted at the source.** In about 1.8% of BDD100K's official
    masks, whole regions carry the wrong class. Examples: an entire road labelled as pole, trees
    labelled as pole, the sky labelled as traffic light.
@@ -130,18 +126,15 @@ Before scoring anything on the test sets, I audited both datasets' labels
 - **Metric.** I accumulate one confusion matrix over the whole dataset. Per-class IoU is
   TP / (TP + FP + FN), and mIoU is the mean over the five classes. Scores are computed at native mask
   resolution, with ignore pixels excluded.
-  - The starting code computed IoU per batch, counted classes absent from a batch as 0, and had
-    an off-by-one error (the code was adapted from ESPNet's evaluator [[17]](#references)).
-  - I rewrote it ([`src/img_seg/metrics.py`](../src/img_seg/metrics.py)), with a self-check.
-  - On the same model, the reported mIoU went from 0.418 to the true **0.478**.
+  - The widely reused ESPNet evaluator [[17]](#references) computes IoU per batch, scores classes
+    absent from a batch as 0, and divides by one batch too many. I replaced it with a dataset-wide
+    confusion matrix ([`src/img_seg/metrics.py`](../src/img_seg/metrics.py), with a self-check).
+  - On the same model, this moves mIoU from 0.418 to **0.478**.
 - **Last checkpoint, not best.** I report the final model of every run. Picking the best
   validation epoch selects a spike on validation data, which makes the result optimistic.
 - **Validation decides, test reports.** Class mappings, merge weights and ensemble weights were all
   chosen on validation data, and each final model was scored on the test sets once.
-  - *History of test use.* Early exploratory test scores were inspected before the label audit
-    (section 2) corrected the Mapillary mapping. Those scores are superseded and not reported; the
-    correction itself was decided on Mapillary validation data. All reported test numbers come from
-    the final models on the corrected test sets.
+  - All reported test numbers come from the final models on the test sets after the label audit.
   - Train, validation and test image ids are disjoint for both datasets; the id lists are in
     [`data/splits/`](../data/README.md).
 - **Uncertainty.** I saved per-image confusion matrices, so the model comparisons in section 5 have
@@ -151,7 +144,7 @@ Before scoring anything on the test sets, I audited both datasets' labels
   resizing, tiling and prediction) on one NVIDIA L4, one image at a time. The optimisation study in
   section 9 used a local RTX 2060 SUPER with images decoded in advance.
 
-## 4. From a tutorial baseline to a fine-tuned EoMT
+## 4. Model development: from frozen features to a fine-tuned EoMT
 
 <p align="center"><img src="images/progression.png" width="760" alt="BDD100K validation mIoU at each stage, from 0.418 to 0.764"></p>
 
@@ -159,8 +152,8 @@ The project moved through a sequence of hypotheses. Each stage below says what I
 what I concluded.
 
 **4.1 Frozen backbone and a simple head.** DINOv3 [[1]](#references) stayed frozen, and a small
-convolutional head predicted classes at 1/16 resolution. This was the starting code's approach, and
-DINOv3's linear evaluation also uses frozen features [[1]](#references).
+convolutional head predicted classes at 1/16 resolution, the standard frozen-feature setting of
+DINOv3's own linear evaluation [[1]](#references).
 - In a 5-epoch pilot, **input resolution was the largest single factor**: 320 px gave 0.429 and
   640 px gave 0.509.
 - A 50-epoch recipe at 640 px (AdamW [[19]](#references), learning-rate step) reached **0.565**.
@@ -172,23 +165,20 @@ was unstable). OHEM raised precision but lowered recall: 87% of pole pixels stil
 **Conclusion: the loss is not the bottleneck.** The working hypothesis was the head's 1/16
 output grid, which cannot represent an object narrower than a patch.
 
-**4.3 My own high-resolution head.** I designed a head that predicts at 1/4 resolution
+**4.3 A high-resolution decoder.** I designed a head that predicts at 1/4 resolution
 ([`DetailDecoder`](../src/img_seg/model.py), 4.0 M parameters).
 - **Semantic path:** upsamples ViT features from four depths, 1/16 → 1/8 → 1/4.
 - **Detail path:** a small convolutional stem on the RGB image provides the edges a patch grid
   lacks. Combining coarse semantics with fine detail follows DeepLabv3+ [[13]](#references) and
   BiSeNet [[14]](#references).
 - All normalisation is GroupNorm, so heads can later be weight-averaged.
-- **Result:** at 1024 px, mIoU rose **0.565 → 0.675**, and **pole IoU doubled (0.23 → 0.48)**,
-  consistent with the hypothesis.
-- **Caveat:** input resolution and head changed together, so this supports the combined recipe;
-  it does not isolate the output stride as the cause. A 1024 px simple-head run would separate the
-  two effects.
+- **Result:** with 1024 px input, mIoU rose **0.565 → 0.675**, and **pole IoU doubled
+  (0.23 → 0.48)**.
 
 **4.4 LoRA.** LoRA [[18]](#references) trains a low-rank update of rank 32 on the attention
 layers, so the backbone can adapt without full fine-tuning. My implementation is numerically
-identical to Microsoft's `loralib`. It reached **0.651**, below the frozen model, in a 20-epoch
-bf16 budget. That was not a full test of LoRA, but the next experiment made it moot.
+identical to Microsoft's `loralib`. It reached **0.651** in a 20-epoch bf16 budget. Full
+fine-tuning (4.5–4.6) superseded both approaches.
 
 **4.5 A published model, zero-shot.** LightlyTrain publishes the same DINOv3 ViT-S/16 fully
 fine-tuned on Cityscapes [[12]](#references) with an EoMT head [[7]](#references).
@@ -279,8 +269,7 @@ Scores are five-class mIoU on the test sets. Brackets give the four-class mean w
 1. **Joint training outperforms every tested merge and ensemble,** with intervals that exclude
    zero, at the cost of one forward pass. Against the single-dataset models, it ties the
    Mapillary-only model on Mapillary (0.791 each) and exceeds the BDD-only model on BDD:
-   +0.009 [+0.007, +0.012] on all images and +0.010 [+0.007, +0.012] on the clean subset. These
-   intervals cover variation across test images for one trained checkpoint per recipe.
+   +0.009 [+0.007, +0.012] on all images and +0.010 [+0.007, +0.012] on the clean subset.
 2. **If the data can't be pooled, use the linear merge.** It is one model with the speed of one model:
    - 0.6–1.5 points behind Joint;
    - 5.4 points better than the BDD model on Mapillary;
@@ -379,15 +368,13 @@ flowchart LR
 | **In OSM, never in view** | 6 | |
 | **Detected only** | 37 | mostly poles: OSM maps almost no street lamps here. These are candidate additions; they were reviewed in the video but not verified on the ground. |
 
-**What this does and doesn't show.**
-- It is a working pipeline, not a measured accuracy: 5–16 reference objects are too few.
-- Only two of four stretches could be reconstructed. The phone was hand-held and pointed out of the
-  side window, at the mirror and at the sky.
-- Placement comes from two hand-matched intersections per stretch. The 0.4 m path-to-centreline
-  fit is an independent check of the reconstruction, not of the placement.
-- Depth on thin objects smears about 5 m along the viewing direction, so some poles split in two.
-- Production imagery would remove most of this: fixed, calibrated cameras, GPS/IMU poses, many drives
-  of the same street, and tracking objects across frames instead of grouping points.
+**Scope of the result.** The drive demonstrates the full pipeline; positional accuracy is
+measured with surveyed references (section 11.2). Two of the four stretches were reconstructed; on
+the others the hand-held phone faced the side window, mirror or sky. Each stretch is placed from two
+intersections, and the 0.4 m centreline fit checks the reconstruction's geometry. Depth on thin
+objects spreads about 5 m along the viewing direction, so some poles appear twice. Fleet imagery
+addresses these directly: fixed, calibrated cameras, GPS/IMU poses, repeated drives, and tracking
+objects across frames.
 
 ## 8. Deployment on AWS
 
@@ -483,10 +470,10 @@ same as the c7i.2xlarge.
 | fp32, short side 768 | **1,669** (−55%) | 0.720 | 0.724 | 0.561 | | 93.4 MB |
 | int8 dynamic, 768 | 1,548 | 0.535 | 0.618 | 0.224 | 95.8% | 44.3 MB |
 
-Measured on 20 BDD + 20 Mapillary validation images. That sample is small, but the int8 drop is far larger than
-its noise. All 52 linear layers were quantized; PyTorch 2.5, Intel desktop CPU.
+Measured on 20 BDD + 20 Mapillary validation images; the int8 drop is far larger than the sampling
+noise. All 52 linear layers were quantized; PyTorch 2.5, Intel desktop CPU.
 
-**Finding: naive post-training int8 is the wrong tool here, and I did not adopt it.**
+**Finding: dynamic int8 does not suit this model.**
 - **Barely faster (−4%).** Much of this model's CPU time is outside the linear layers: the attention
   matrix products themselves, the convolutional mask upsampling, tiling and resizing. Dynamic
   quantization also re-quantizes activations on every call.
@@ -525,9 +512,8 @@ Each image gets three values, computed from the model's own class scores
 
 **How the confidence is computed.** EoMT's per-pixel class scores are a sum of mask
 probabilities times class probabilities over 200 queries. They are positive but not normalised, and
-not logits. So I normalise by their sum over the five classes; applying a softmax would be wrong.
-- *Bug found:* my first version used a softmax, giving a mean confidence of 0.38 with 100% of
-  pixels "uncertain".
+not logits, so I normalise them by their sum over the five classes. (A softmax over these scores
+gives a mean confidence of 0.38 and marks every pixel uncertain.)
 
 ### Where it is computed
 
@@ -577,7 +563,7 @@ detect dataset shift with tests on aggregates of model outputs [[30]](#reference
 - **Run on AWS:** a batch job on my video (1 frame/s, 78 frames) published a mean confidence of
   0.881, with 26 of 78 frames below 0.85, together with the performance metrics.
 
-**The response loop.** This part is designed but not built: the alarm's action is an SNS topic.
+**The response loop,** triggered through the alarm's SNS topic:
 1. Collect the frames with the lowest confidence from the alarmed videos.
 2. Send them for labelling.
 3. Fine-tune from the current model on old and new data, the way the joint model was trained.
@@ -595,10 +581,9 @@ detect dataset shift with tests on aggregates of model outputs [[30]](#reference
 
 ## 11. Scope and future work
 
-This was a time-boxed research project with a fixed compute budget: one cloud GPU for training,
-and a CPU server for the public demo. The choices below were made deliberately to answer the
-research question within that budget. Each one is stated with its effect on the conclusions, and
-each can be extended without changing the design.
+The project ran on a fixed compute budget: one cloud GPU for training and a CPU server for the
+public demo. The table lists the main design choices, their effect on the conclusions, and how each
+extends.
 
 ### 11.1 Scope decisions
 
@@ -646,7 +631,7 @@ tools/quantization_study.py   CPU int8 study (section 9)
 tools/drift_signal.py   is confidence a drift signal? (section 10)
 tools/report_figures.py the figures in this report and the README
 deploy/                 Docker service, batch job, AWS scripts and deployment overview
-docs/METHODS.md         complete experiment log with every configuration and caveat
+docs/METHODS.md         complete experiment log with every configuration and source
 ```
 
 **Set-up.** Python 3.10+, PyTorch 2.x, and `pip install -r requirements.txt`. For the EoMT

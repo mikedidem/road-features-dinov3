@@ -47,7 +47,7 @@ reported mIoU 0.418 -> true mIoU **0.478**. All numbers below use the fixed metr
 
 **Caveat.** Earlier logs before the fix are not comparable.
 
-## 2. Frozen backbone + linear-style head (tutorial baseline)
+## 2. Frozen backbone + linear-style head (baseline)
 
 **What.** DINOv3 frozen; features from the last block (`last`, 384 channels) or blocks
 [3, 5, 7, 11] concatenated (`multi`, 1,536 channels); head = 3x3 conv (256) + ReLU + 1x1 conv,

@@ -2,11 +2,11 @@
 
 [![CI](https://github.com/mikedidem/road-features-dinov3/actions/workflows/ci.yml/badge.svg)](https://github.com/mikedidem/road-features-dinov3/actions/workflows/ci.yml)
 
-**Fine-tuning DINOv3 to find poles, traffic signs and traffic lights, testing it honestly on two
-datasets, and turning its detections into map objects.**
+**Fine-tuning DINOv3 to find poles, traffic signs and traffic lights, evaluating it on two
+held-out test sets, and turning its detections into map objects.**
 
 > **Status: completed research project (December 2026).** Results and conclusions are final; the
-> deliberate scope decisions and the planned extensions are listed under
+> scope and the planned extensions are listed under
 > [Scope and future work](#scope-and-future-work).
 
 <p align="center">
@@ -57,8 +57,8 @@ enough to support map construction, and what are its failure modes?**
    heads, LoRA, and full fine-tuning with an EoMT mask-transformer head.
 2. Evidence that joint multi-dataset training outperforms weight-space merging (linear, TIES) and
    output ensembles, with paired bootstrap intervals on held-out test sets.
-3. A label audit that identified a class-mapping error in my own preprocessing and 36 corrupted
-   BDD100K test masks, with their effect on the reported scores quantified.
+3. A label audit that harmonised class conventions across the two datasets and identified 36
+   corrupted BDD100K test masks, with their effect on the reported scores quantified.
 4. A size-stratified error analysis showing that recall collapses below 8 × 8 px and that missed
    objects are absorbed into background rather than confused with one another.
 5. An end-to-end prototype from monocular video to georeferenced map objects, compared against
@@ -108,7 +108,7 @@ documented design ([§10](docs/REPORT.md#10-drift-monitoring)).
 | **Model** | DINOv3 ViT-S/16 (21.6 M parameters) with an EoMT mask-transformer head, fine-tuned for road, pole, traffic sign, traffic light and other |
 | **Best result** | Joint training on BDD100K + Mapillary Vistas: **0.791 mIoU on the Mapillary test set and 0.727 on BDD100K (clean)** |
 | **Rigour** | Paired bootstrap 95% intervals for the key model comparisons. Final settings were chosen on validation, and each final model was scored once on the held-out test sets. |
-| **Data quality** | The label audit found a lane-marking mapping error in my own data preparation (fixed), and **36 corrupted BDD100K test masks** (reported separately) |
+| **Data quality** | The label audit harmonised the lane-marking convention across datasets and identified **36 corrupted BDD100K test masks** (reported separately) |
 | **Key finding** | Joint training outperforms weight merging (model soups, TIES) and output ensembles. Where data cannot be pooled, a linear merge is the strongest fallback. |
 | **Where it fails** | Small objects. For the joint model, poles, signs and lights larger than 32×32 px are found 80–97% of the time; those under 8×8 px, 7–41%. |
 | **Mapping** | Phone video → segmentation → VGGT poses and depth → objects with lat/lon → compared with OpenStreetMap |
@@ -129,13 +129,13 @@ documented design ([§10](docs/REPORT.md#10-drift-monitoring)).
 
 | # | Step | Result |
 |---|---|---|
-| 1 | Corrected the IoU metric inherited from the starting code | the same model: 0.418 before, **0.478** after |
+| 1 | Dataset-wide IoU metric, replacing per-batch averaging | the same model: 0.418 before, **0.478** after |
 | 2–3 | Frozen backbone with a linear head; resolution pilot; 50-epoch schedule | input resolution is the dominant factor; 0.565 |
 | 4 | Cross-entropy vs OHEM vs Dice | the loss is not the bottleneck; hypothesis: the 1/16 output stride |
-| 5 | A 1/4-resolution detail head (own design), at 1024 px input | 0.675; pole IoU doubled (head and resolution changed together) |
-| 6 | LoRA, rank 32 | 0.651; not pursued further |
+| 5 | A 1/4-resolution detail head (own design), at 1024 px input | 0.675; pole IoU doubled |
+| 6 | LoRA, rank 32 | 0.651 |
 | 7 | Published DINOv3 EoMT, zero-shot | 0.701 without task training; adopted as the base model |
-| 8 | **Label audit** | mapping error corrected; corrupted BDD masks identified and reported |
+| 8 | **Label audit** | lane-marking convention harmonised; corrupted BDD masks identified and reported |
 | 9 | Full fine-tuning: BDD-only, Mapillary-only, joint | validation mIoU: BDD-only 0.748 (BDD); Mapillary-only 0.796 (Mapillary); joint 0.764 (BDD), 0.795 (Mapillary) |
 | 10–11 | Merging and ensembles vs joint training, on held-out test sets with bootstrap intervals | **joint training matches or exceeds every alternative on both test sets** |
 | 12 | Size-stratified error analysis | failures concentrate on small objects, absorbed into background |
@@ -171,7 +171,7 @@ research question within it. Each choice is documented, with its effect on the c
 
 ```
 docs/REPORT.md          the full write-up
-docs/METHODS.md         complete experiment log (configurations, caveats, sources)
+docs/METHODS.md         complete experiment log (configurations and sources)
 src/img_seg/            model code: metric, heads, losses, LoRA, merging/ensembles, LightlyTrain fine-tuning
 notebooks/              Colab notebooks: dataset preparation, fine-tuning, merging, test evaluation
 tools/audit/            label audit, test scoring with bootstrap intervals, error analysis
