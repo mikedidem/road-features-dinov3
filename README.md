@@ -67,37 +67,13 @@ enough to support map construction, and what are its failure modes?**
 
 ## Pipeline
 
-```mermaid
-flowchart LR
-  subgraph A["1 · Model development"]
-    direction TB
-    D[BDD100K + Mapillary Vistas<br/>5k images each] --> AU[Label audit<br/>mapping fix, corrupt masks]
-    AU --> FT[Fine-tune DINOv3 ViT-S/16<br/>+ EoMT head, joint training]
-    FT --> EV[Held-out test sets<br/>paired bootstrap 95% CIs]
-  end
-  subgraph B["2 · Video to map"]
-    direction TB
-    V[Dashcam / phone video] --> SG[Per-frame segmentation<br/>road, pole, sign, light]
-    V --> VG[Camera poses + depth<br/>VGGT-1B]
-    SG --> LF[Lift detections to 3D<br/>georeference on intersections]
-    VG --> LF
-    LF --> OB[Map objects with lat/lon<br/>compared with OpenStreetMap]
-  end
-  subgraph C["3 · Production"]
-    direction TB
-    API[Docker + FastAPI service<br/>and batch video job] --> AWS[AWS: API Gateway, EC2, S3]
-    AWS --> MON[CloudWatch: latency,<br/>throughput, confidence]
-    MON --> DR[Drift alarm<br/>retraining trigger]
-  end
-  EV --> SG
-  EV --> API
-  DR -.-> FT
-```
+<p align="center"><img src="docs/images/pipeline.png" width="900" alt="End-to-end pipeline: model development, video to map, production with a drift-triggered retraining loop"></p>
 
 Stage 1 produces and validates the model ([report §2–6](docs/REPORT.md#2-data)), stage 2 turns its
 detections into map objects ([§7](docs/REPORT.md#7-from-pixels-to-a-map)), and stage 3 serves and
-monitors it ([§8–10](docs/REPORT.md#8-deployment-on-aws)). The dashed arrow closes the loop: a
-drift alarm triggers new labelling and fine-tuning.
+monitors it ([§8–10](docs/REPORT.md#8-deployment-on-aws)). The dashed red arrow is the retraining
+loop: the drift alarm runs live, and the labelling and retraining steps it triggers are a
+documented design ([§10](docs/REPORT.md#10-drift-monitoring)).
 
 ## Highlights
 
@@ -168,7 +144,7 @@ src/img_seg/            model code: metric, heads, losses, LoRA, merging/ensembl
 notebooks/              Colab notebooks: dataset preparation, fine-tuning, merging, test evaluation
 tools/audit/            label audit, test scoring with bootstrap intervals, error analysis
 tools/loop_map/         video → segmentation → VGGT → 3D → map → OpenStreetMap comparison
-tools/latency_study.py, quantization_study.py, drift_signal.py, report_figures.py
+tools/latency_study.py, quantization_study.py, drift_signal.py, report_figures.py, pipeline_figure.py
 deploy/                 Docker service, batch video job, AWS scripts, step-by-step DEPLOY.md
 tests/                  unit tests for merging and ensembles (run in CI)
 train_segmentation.py   frozen-backbone and LoRA training (early stages); evaluate_/infer_seg_* alongside
