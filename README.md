@@ -153,7 +153,7 @@ tools/loop_map/         video → segmentation → VGGT → 3D → map → OpenS
 tools/latency_study.py, fusion_agreement.py, quantization_study.py, drift_signal.py, report_figures.py, pipeline_figure.py
 deploy/                 Docker service, batch video job, AWS scripts, step-by-step DEPLOY.md
 data/                   split id lists and preparation manifests (datasets themselves not included)
-tests/                  unit tests: merging, ensembles, evaluation caches (run in CI)
+tests/                  unit tests (merging, ensembles, evaluation caches, notebooks) and a notebook dry run, all in CI
 train_segmentation.py   frozen-backbone and LoRA training (early stages); evaluate_/infer_seg_* alongside
 ```
 

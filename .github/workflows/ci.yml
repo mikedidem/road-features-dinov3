@@ -15,8 +15,10 @@ jobs:
       - name: Install
         run: |
           pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
-          pip install numpy pillow pytest ruff
+          pip install numpy pillow pytest ruff matplotlib
       - name: Lint (errors and unused code)
         run: ruff check .
       - name: Unit tests
         run: pytest -q
+      - name: Notebook dry run (stand-in models)
+        run: python tests/dry_run_notebooks.py

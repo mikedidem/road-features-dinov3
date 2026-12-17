@@ -112,12 +112,16 @@ def score(predict: Predictor, pairs: Sequence[ImageMaskPair], lookup: np.ndarray
 
 
 def fingerprint(pairs: Sequence[ImageMaskPair], *extra: object) -> str:
-    """A short hash identifying an evaluation's inputs: the image ids, plus anything in ``extra``
-    (for example the model file and its size). Stored with each result so that a result computed
-    on different inputs is never reused under the same name."""
+    """A short hash identifying an evaluation's inputs: each image's name and its mask's contents,
+    plus anything in ``extra`` (for example checkpoint identity and settings). Stored with each
+    result so that a result computed on different images, labels or models is never reused."""
     digest = hashlib.sha1()
-    for item in [pair.image.name for pair in pairs] + [str(part) for part in extra]:
-        digest.update(item.encode() + b'\n')
+    for pair in pairs:
+        digest.update(pair.image.name.encode() + b'\n')
+        if pair.mask.is_file():  # label content, so a relabelled mask under the same name counts as new
+            digest.update(hashlib.sha1(pair.mask.read_bytes()).digest())
+    for part in extra:
+        digest.update(str(part).encode() + b'\n')
     return digest.hexdigest()[:16]
 
 
@@ -125,7 +129,8 @@ class ResultsStore:
     """Test results in one JSON file, keyed by (model, test set), saved after every change.
 
     Pass ``inputs`` (see :func:`fingerprint`) to ``put`` and ``get``: ``get`` then returns
-    ``None`` for a stored result whose inputs differ, so it is recomputed rather than reused.
+    ``None`` for a stored result whose inputs differ or were never recorded, so it is
+    recomputed rather than reused.
     """
 
     def __init__(self, path: Path):
@@ -134,8 +139,8 @@ class ResultsStore:
 
     def get(self, model: str, test_set: str, inputs: str | None = None) -> dict | None:
         result = self._results.get(self._key(model, test_set))
-        if result is not None and inputs is not None and result.get('inputs', inputs) != inputs:
-            return None  # computed on different inputs: stale
+        if result is not None and inputs is not None and result.get('inputs') != inputs:
+            return None  # computed on different or unrecorded inputs: stale
         return result
 
     def put(self, model: str, test_set: str, result: Score, inputs: str | None = None,

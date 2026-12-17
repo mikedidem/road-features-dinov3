@@ -166,7 +166,7 @@ def main():
         before = {path: path.stat().st_mtime for path in (project / 'outputs').glob('*.json')}
         run_notebook('ensemble_merge.ipynb', tmp, project, small)   # rerun: nothing new is scored
         assert all(path.stat().st_mtime == mtime for path, mtime in before.items())
-    print('\nDRY RUN OF ALL NOTEBOOKS PASSED')
+    print('\nDRY RUN OF ensemble_merge.ipynb PASSED (first run scores everything; rerun reuses it)')
 
 
 if __name__ == '__main__':

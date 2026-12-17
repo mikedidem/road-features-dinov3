@@ -11,8 +11,7 @@ from pathlib import Path
 
 # --------------------------------------------------------------------------- shared cells
 
-SETUP = """import shutil
-import sys
+SETUP = """import sys
 from pathlib import Path
 
 import torch
@@ -30,7 +29,7 @@ print('GPU:', torch.cuda.get_device_name(0))"""
 
 INSTALL_LIGHTLY = """import subprocess
 
-subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'lightly-train'], check=True)
+subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'lightly-train==0.18.2'], check=True)
 import lightly_train"""
 
 # --------------------------------------------------------------------------- ensemble and merging
@@ -92,6 +91,9 @@ specialist_runs = {name: runs / f'lightly_eomt_vits16_cityscapes_ft_{name}_3000s
 bdd, mapillary = (lightly_train.load_model(str(exported_model(specialist_runs[name])), device='cuda')
                   for name in DATASETS)
 base = lightly_train.load_model(BASE_MODEL, device='cuda')
+# identifies the specialist checkpoints in every cached result, so a retrained model is rescored
+checkpoints = [exported_model(specialist_runs[name]) for name in DATASETS]
+checkpoint_id = [f'{path}:{path.stat().st_size}:{path.stat().st_mtime_ns}' for path in checkpoints]
 
 sweep = ResultsStore(runs / 'merge_sweep.json')    # validation-subset scores of every setting tried
 results = ResultsStore(runs / 'test_results.json')  # the same file as test_eval.ipynb
@@ -151,14 +153,14 @@ settings = {name: linear_merge(alpha) for name, alpha in linear_settings.items()
 settings |= {name: ties(scale) for name, scale in ties_settings.items()}
 
 for setting, build in settings.items():
-    pending = [name for name in DATASETS if sweep.get(setting, name, fingerprint(val_sets[name])) is None]
+    pending = [name for name in DATASETS if sweep.get(setting, name, fingerprint(val_sets[name], *checkpoint_id, TIES_KEEP)) is None]
     if not pending:
         continue
     print(f'{setting} ...', flush=True)
     predict, lookup = lightly_predictor(build())
     for name in pending:
         sweep.put(setting, name, score(predict, val_sets[name], lookup, progress_every=0),
-                  inputs=fingerprint(val_sets[name]))
+                  inputs=fingerprint(val_sets[name], *checkpoint_id, TIES_KEEP))
     del predict
     torch.cuda.empty_cache()
 
@@ -198,7 +200,9 @@ print('Saved:', sweep.path, runs / 'merge_sweep.png', sep='\\n')"""
 MERGE_ENSEMBLE = """# Per-class ensemble weights. Each model's class probabilities on the validation subsets are
 # computed once (every 4th pixel in each direction), then all 3,125 weightings are tried on them.
 weights_file = runs / 'ensemble_weights.json'
-if not weights_file.is_file():
+weights_inputs = fingerprint([pair for name in DATASETS for pair in val_sets[name]], *checkpoint_id)
+stale = not weights_file.is_file() or json.loads(weights_file.read_text()).get('inputs') != weights_inputs
+if stale:  # no weights yet, or tuned on other images or checkpoints
     cache = []
     for name in DATASETS:
         print(f'Caching class scores on {name} val ...', flush=True)
@@ -206,7 +210,8 @@ if not weights_file.is_file():
     weights, tuned = best_class_weights(cache)
     _, equal = best_class_weights(cache, levels=(0.5,))
     weights_file.write_text(json.dumps({'weights': weights.tolist(), 'mean_val_miou': tuned,
-                                        'equal_weights_mean_val_miou': equal, 'models': list(DATASETS)}, indent=2))
+                                        'equal_weights_mean_val_miou': equal, 'models': list(DATASETS),
+                                        'inputs': weights_inputs}, indent=2))
     del cache
 
 chosen = json.loads(weights_file.read_text())
@@ -229,14 +234,14 @@ finalists = {
 }
 
 for model_name, build in finalists.items():
-    pending = [name for name in test_sets if results.get(model_name, name, fingerprint(test_sets[name])) is None]
+    pending = [name for name in test_sets if results.get(model_name, name, fingerprint(test_sets[name], *checkpoint_id)) is None]
     if not pending:
         continue
     predict, lookup = build()
     for name in pending:
         print(f'Scoring {model_name} on {name} ...', flush=True)
         results.put(model_name, name, score(predict, test_sets[name], lookup),
-                    inputs=fingerprint(test_sets[name]), source='ensemble_merge.ipynb')
+                    inputs=fingerprint(test_sets[name], *checkpoint_id), source='ensemble_merge.ipynb')
     del predict
     torch.cuda.empty_cache()
 

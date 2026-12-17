@@ -49,3 +49,15 @@ def test_results_store_ignores_results_from_other_inputs(tmp_path):
     store._results[store._key('m', 'bdd')] = {'model': 'm', 'test_set': 'bdd', 'inputs': fp_a, 'miou': 0.5}
     assert store.get('m', 'bdd', fp_a)['miou'] == 0.5
     assert store.get('m', 'bdd', fp_b) is None
+
+    store._results[store._key('legacy', 'bdd')] = {'model': 'legacy', 'test_set': 'bdd', 'miou': 0.4}
+    assert store.get('legacy', 'bdd', fp_a) is None  # no recorded inputs: not trusted
+
+
+def test_fingerprint_sees_relabelled_masks(tmp_path):
+    mask = tmp_path / 'x.png'
+    mask.write_bytes(b'labels v1')
+    pairs = [ImageMaskPair(tmp_path / 'x.jpg', mask)]
+    before = fingerprint(pairs)
+    mask.write_bytes(b'labels v2')  # same file name, new labels
+    assert fingerprint(pairs) != before
