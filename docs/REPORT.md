@@ -8,12 +8,16 @@ datasets, and turning its detections into map objects.**
 
 ## Summary
 
-A map of roads needs to know where the road furniture is: every pole, sign and traffic light. These
-objects are small and thin, and to a vision transformer they are often narrower than one image
-patch. I wanted to find out three things:
-- how far a general-purpose vision foundation model can go on this task;
-- what actually limits it;
-- what it takes to go from per-pixel predictions to objects on a map.
+**Status: completed research project (December 2026).** The experiments, results and conclusions
+below are final. Section 11 sets out the scope decisions behind them and the work that would extend
+them.
+
+Signs, traffic lights and poles are what a driver actually reads, and a map that records them is
+only as good as its last update. Ordinary camera footage could keep such a map current, but only if
+a model reliably finds these objects, and they are tiny: in BDD100K at 1024 px width the median
+pole is 7 px wide, smaller than the 16×16-pixel patch a ViT-S/16 reads. The question was:
+**can a general-purpose vision foundation model, fine-tuned on public driving data, find these thin
+objects well enough to put them on a map, and where exactly does it break?**
 
 | Area | What I did and found |
 |---|---|
@@ -41,7 +45,7 @@ Every number here was measured, and the full experiment log, with configurations
 8. [Deployment on AWS](#8-deployment-on-aws)
 9. [Inference optimization: precision, quantization, resolution](#9-inference-optimization-precision-quantization-resolution)
 10. [Drift monitoring](#10-drift-monitoring)
-11. [Limitations and next steps](#11-limitations-and-next-steps)
+11. [Scope and future work](#11-scope-and-future-work)
 12. [Repository layout and how to reproduce](#12-repository-layout-and-how-to-reproduce)
 13. [Acknowledgements and licences](#13-acknowledgements-and-licences)
 14. [References](#references)
@@ -555,27 +559,39 @@ detect dataset shift with tests on aggregates of model outputs [[30]](#reference
   - feature-distribution distance, such as a two-sample test on DINOv3 embeddings [[30]](#references);
   - a small, continuously labelled audit sample, which is the only direct measure of accuracy.
 
-## 11. Limitations and next steps
+## 11. Scope and future work
 
-**Limitations.**
-- Training used 5,000-image subsets, not the full datasets.
-- Each final model was trained once (one seed). The intervals cover test-image variation, not
-  training variation.
-- The joint model used twice the steps of one single-dataset model, which equals both together.
-- Pixel IoU is harsh on thin objects; section 6 adds object-level rates.
-- The mapping result is a demonstration, not a measurement (section 7).
-- VGGT-1B is licensed for non-commercial use only.
+This was a time-boxed research project with a fixed compute budget: one cloud GPU for training,
+and a CPU server for the public demo. The choices below were made deliberately to answer the
+research question within that budget. Each one is stated with its effect on the conclusions, and
+each can be extended without changing the design.
 
-**Next steps.**
-- **More classes:** add lane markings and curbs/road boundaries as their own classes. Mapillary
-  labels them; I merged markings into road only to make the two datasets agree. Evaluate them
-  with a boundary metric as well as IoU, and consider polyline outputs for lanes.
-- **Small objects:** higher-resolution tiles, losses that weight small instances, and above all
-  **tracking across video frames**, since a pole is seen in ten frames, not one.
-- **Experiments still missing:** a resolution-vs-head ablation, multiple seeds, and LoRA with a
-  full budget.
-- **Mapping:** GPS/IMU poses, several drives per street, and an accuracy evaluation against
-  surveyed positions.
+### 11.1 Scope decisions
+
+| Decision | Why | Effect on the conclusions | How it extends |
+|---|---|---|---|
+| **5,000-image training subset per dataset** | Allowed every method (heads, losses, LoRA, merging, ensembles, joint) to be compared on the same data within the budget | The *comparisons* are like-for-like; absolute scores would likely rise with more data | Train the final recipe on the full BDD100K and Mapillary training sets |
+| **One training run (seed) per final model** | Budget went to more methods rather than repeats | Intervals cover test-set variation, not run-to-run variation. Joint beats every merge and ensemble with intervals that exclude zero, but the margins are small (0.5–2.3 points), so run-to-run variation is worth measuring | Three seeds for the final comparison |
+| **Four map classes** (road, pole, sign, light) | These are the objects a map positions as points; lane markings were folded into road so that the two datasets' labels agree | No effect on the reported classes | Add lane markings and road boundaries as their own classes, scored with a boundary metric |
+| **Per-frame segmentation** | Isolates what the model itself can see, which is the research question | Object recall per frame is a lower bound for a video system | Track objects across frames: a pole is seen in many frames, not one |
+| **Mapping as a single-drive demonstration** | Shows the full path from pixels to map objects end to end, with a phone and no survey equipment | The OpenStreetMap comparison shows the pipeline works; it is not a positional accuracy measurement | GPS/IMU poses, several drives per street, comparison with surveyed positions |
+| **VGGT for camera motion and depth** | Best available feed-forward reconstruction from plain video | Research use only (VGGT-1B is non-commercial) | A commercial path would use a licensed reconstruction (for example COLMAP) or vehicle GPS/IMU poses |
+| **CPU server for the public demo** | The cloud account's GPU quota was 0 at the time; CPU keeps the demo cheap and always on | Demo latency is seconds per image; the GPU timings in sections 8–9 come from GPU machines, not the demo server | A GPU instance is a configuration change in `deploy/aws/up.sh` |
+| **Naive int8 quantization only** | The standard first test | Showed that naive int8 is not viable for this model (section 9) | ViT-specific post-training quantization or quantization-aware fine-tuning |
+| **Retraining loop designed, not built** | The monitoring signal and alarm are the parts that can be validated without a labelling service | The alarm works end to end; the response is a documented design (section 10) | Wire the alarm to the labelling and promotion steps in section 10 |
+
+### 11.2 Future work, in priority order
+
+1. **Tracking across frames** for poles, signs and lights. This is the biggest expected gain on
+   small objects (section 6), and maps need objects, not pixels.
+2. **More map classes:** lane markings and road boundaries, with boundary metrics and polyline
+   outputs.
+3. **Full-data training and multiple seeds** for the final recipe.
+4. **Mapping accuracy:** GPS/IMU poses, several drives, and surveyed ground truth to measure
+   positional error in metres.
+5. **Small-object methods:** higher-resolution tiles, losses that weight small instances.
+6. **Production loop:** the labelling and promotion steps, and the extra drift signals listed in
+   section 10.
 
 ## 12. Repository layout and how to reproduce
 

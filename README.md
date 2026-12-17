@@ -5,6 +5,10 @@
 **Fine-tuning DINOv3 to find poles, traffic signs and traffic lights, testing it honestly on two
 datasets, and turning its detections into map objects.**
 
+> **Status: completed research project (December 2026).** Results and conclusions are final; the
+> deliberate scope decisions and the planned extensions are listed under
+> [Scope and future work](#scope-and-future-work).
+
 <p align="center">
   <a href="https://70mn3y6av8.execute-api.us-east-2.amazonaws.com/map"><b>🗺️ Live map</b></a> &nbsp;·&nbsp;
   <a href="https://70mn3y6av8.execute-api.us-east-2.amazonaws.com/"><b>🔍 Try the model</b></a> <sub>(access code on request)</sub> &nbsp;·&nbsp;
@@ -86,6 +90,23 @@ where exactly does it break?**
 | 14 | Docker service on AWS | $1.70 per video hour on CPU |
 | 15 | Latency optimization and quantization | 3.2× on GPU; int8 on CPU rejected (accuracy) |
 | 16 | Drift monitoring | aggregate confidence alarm as the retraining trigger |
+
+## Scope and future work
+
+This was a time-boxed project with a fixed compute budget, and its scope was chosen to answer the
+research question within it. Each choice is documented, with its effect on the conclusions, in
+[report §11](docs/REPORT.md#11-scope-and-future-work).
+
+- **Scope decisions:** 5,000-image training subsets (so every method was compared on the same
+  data); one training run per final model; four map classes; per-frame segmentation; mapping shown
+  on one drive; a CPU server for the public demo.
+- **Future work, in priority order:**
+  1. tracking objects across video frames;
+  2. lane markings and road boundaries as new classes;
+  3. full-data training with multiple seeds;
+  4. measuring mapping accuracy with GPS/IMU and surveyed positions;
+  5. small-object methods;
+  6. closing the retraining loop behind the drift alarm.
 
 ## Repository layout
 
