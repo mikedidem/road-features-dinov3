@@ -12,19 +12,23 @@ datasets, and turning its detections into map objects.**
 below are final. Section 11 sets out the scope decisions behind them and the work that would extend
 them.
 
-Automated vehicles and driver-assistance systems depend on maps that know where every traffic
-sign, traffic light and pole is, and what each sign says. Detecting and locating these road
-features automatically is what keeps such maps useful. But streets change constantly: signs are
-added, moved and removed, and a map that falls behind leads to unreliable navigation for every
-system that depends on it. Surveying by hand cannot keep pace at city scale. What is needed is a
-pipeline that detects and locates road features automatically in ordinary camera footage and
-keeps the map up to date at scale.
+High-definition and navigation maps underpin automated driving and advanced driver-assistance
+systems, which depend on accurate and current knowledge of road furniture: traffic signs, traffic
+signals and poles. Such maps degrade as the road environment changes. Signs are installed,
+relocated and removed, and each unrecorded change propagates as an error to every downstream
+consumer of the map. Manual survey cannot match this rate of change at city scale, which motivates
+automated pipelines that detect and localise road features in commodity camera imagery and update
+the map continuously.
 
-The first step of such a pipeline is a model that finds these objects reliably, and that is hard
-because they are tiny: in BDD100K at 1024 px width the median
-pole is 7 px wide, smaller than the 16×16-pixel patch a ViT-S/16 reads. The question was:
-**can a general-purpose vision foundation model, fine-tuned on public driving data, find these thin
-objects well enough to put them on a map, and where exactly does it break?**
+The perception stage of such a pipeline faces a specific difficulty: the target objects are small
+and thin. In BDD100K at 1024 px width, the median pole is 7 px wide and the median traffic light
+10 px, below the 16 × 16 px patch size of a ViT-S/16 encoder. Aggregate segmentation metrics
+obscure this regime, because they are dominated by large, well-segmented regions such as road and
+building.
+
+This project asks to what extent a general-purpose self-supervised vision foundation model,
+fine-tuned on public driving data, can segment these thin structures well enough to support map
+construction, and what its failure modes are. The principal findings are summarised below.
 
 | Area | What I did and found |
 |---|---|

@@ -31,26 +31,39 @@ The demo runs on a small CPU server on AWS (a few seconds per image) and is onli
 > intervals, error analysis, mapping, deployment, optimization, drift monitoring and 34 references.
 > The complete experiment log is [`docs/METHODS.md`](docs/METHODS.md).
 
-## Why
+## Motivation
 
-Automated vehicles and driver-assistance systems depend on maps that know where every traffic
-sign, traffic light and pole is, and what each sign says. Detecting and locating these road
-features automatically is what keeps such maps useful. But streets change constantly: signs are
-added, moved and removed, and a map that falls behind leads to unreliable navigation for every
-system that depends on it. Surveying by hand cannot keep pace at city scale. What is needed is a
-pipeline that detects and locates road features automatically in ordinary camera footage and
-keeps the map up to date at scale.
+High-definition and navigation maps underpin automated driving and advanced driver-assistance
+systems, which depend on accurate and current knowledge of road furniture: traffic signs, traffic
+signals and poles. Such maps degrade as the road environment changes. Signs are installed,
+relocated and removed, and each unrecorded change propagates as an error to every downstream
+consumer of the map. Manual survey cannot match this rate of change at city scale, which motivates
+automated pipelines that detect and localise road features in commodity camera imagery and update
+the map continuously.
 
-The first step of such a pipeline is a model that finds these objects reliably, and that is hard
-for a specific, measurable reason: they are tiny. In BDD100K at 1024 px
-width, the median pole is 7 px wide and the median traffic light 10 px. A ViT-S/16 reads the image
-in 16×16-pixel patches, so most of these objects are smaller than the unit the model sees. A
-single benchmark score hides this, because it is dominated by large regions like road and
-buildings.
+The perception stage of such a pipeline faces a specific difficulty: the target objects are small
+and thin. In BDD100K at 1024 px width, the median pole is 7 px wide and the median traffic light
+10 px, below the 16 × 16 px patch size of a ViT-S/16 encoder. Aggregate segmentation metrics
+obscure this regime, because they are dominated by large, well-segmented regions such as road and
+building.
 
-So the question was practical: **can a general-purpose vision foundation model (DINOv3),
-fine-tuned on public driving data, find these thin objects well enough to put them on a map, and
-where exactly does it break?**
+This project therefore asks: **to what extent can a general-purpose self-supervised vision
+foundation model (DINOv3), fine-tuned on public driving data, segment these thin structures well
+enough to support map construction, and what are its failure modes?**
+
+**Contributions.**
+1. A controlled comparison of adaptation strategies under a fixed compute budget: frozen-backbone
+   heads, LoRA, and full fine-tuning with an EoMT mask-transformer head.
+2. Evidence that joint multi-dataset training outperforms weight-space merging (linear, TIES) and
+   output ensembles, with paired bootstrap intervals on held-out test sets.
+3. A label audit that identified a class-mapping error in my own preprocessing and 36 corrupted
+   BDD100K test masks, with their effect on the reported scores quantified.
+4. A size-stratified error analysis showing that recall collapses below 8 × 8 px and that missed
+   objects are absorbed into background rather than confused with one another.
+5. An end-to-end prototype from monocular video to georeferenced map objects, compared against
+   OpenStreetMap.
+6. A deployed inference service with label-free drift monitoring, and an evaluation of latency,
+   precision and quantization trade-offs.
 
 ## Highlights
 
@@ -60,7 +73,7 @@ where exactly does it break?**
 | **Best result** | Joint training on BDD100K + Mapillary Vistas: **0.791 mIoU on the Mapillary test set and 0.727 on BDD100K (clean)** |
 | **Rigour** | Paired bootstrap 95% intervals for every comparison. Decisions were made on validation, and the test sets were scored once per model. |
 | **Data quality** | The label audit found a lane-marking mapping error in my own data preparation (fixed), and **36 corrupted BDD100K test masks** (reported separately) |
-| **Key finding** | Joint training beats weight merging (model soups, TIES) and output ensembles. If data can't be pooled, a linear merge is the best fallback. |
+| **Key finding** | Joint training outperforms weight merging (model soups, TIES) and output ensembles. Where data cannot be pooled, a linear merge is the strongest fallback. |
 | **Where it fails** | Small objects: more than 32×32 px, found 76–97% of the time; under 8×8 px, only 3–45% |
 | **Mapping** | Phone video → segmentation → VGGT poses and depth → objects with lat/lon → compared with OpenStreetMap |
 | **Production** | Docker API and batch video job on AWS (S3, EC2, IAM, API Gateway, CloudWatch) |
@@ -76,24 +89,24 @@ where exactly does it break?**
 <td width="50%"><img src="docs/images/drift_signal.png" alt="Model confidence as a drift signal"><br><sub>Drift signal: confidence drops at night and when the camera points away from the street.</sub></td>
 </tr></table>
 
-## The project in sixteen steps
+## Experimental progression
 
 | # | Step | Result |
 |---|---|---|
-| 1 | Fixed the starting code's IoU metric | the same model scored 0.418 before the fix and **0.478** after |
-| 2–3 | Frozen backbone with a simple head; resolution pilot; 50-epoch recipe | resolution is the biggest lever; 0.565 |
-| 4 | Cross-entropy vs OHEM vs Dice | the loss isn't the bottleneck; the 1/16 output grid is |
-| 5 | My own 1/4-resolution detail head | 0.675; pole IoU doubled |
-| 6 | LoRA, rank 32 | 0.651; dropped |
-| 7 | Published DINOv3 EoMT, zero-shot | 0.701 without training, so I switched to it |
-| 8 | **Label audit** | mapping fixed; corrupted BDD masks found and reported |
+| 1 | Corrected the IoU metric inherited from the starting code | the same model: 0.418 before, **0.478** after |
+| 2–3 | Frozen backbone with a linear head; resolution pilot; 50-epoch schedule | input resolution is the dominant factor; 0.565 |
+| 4 | Cross-entropy vs OHEM vs Dice | the loss is not the bottleneck; the 1/16 output stride is |
+| 5 | A 1/4-resolution detail head (own design) | 0.675; pole IoU doubled |
+| 6 | LoRA, rank 32 | 0.651; not pursued further |
+| 7 | Published DINOv3 EoMT, zero-shot | 0.701 without task training; adopted as the base model |
+| 8 | **Label audit** | mapping error corrected; corrupted BDD masks identified and reported |
 | 9 | Full fine-tuning: BDD-only, Mapillary-only, joint | |
-| 10–11 | Merges and ensembles vs joint, on the test sets with bootstrap intervals | **joint wins** |
-| 12 | Error analysis | small objects; misses become background |
-| 13 | Mapping prototype from my own Chicago video | working pipeline, checked against OpenStreetMap |
+| 10–11 | Merging and ensembles vs joint training, on held-out test sets with bootstrap intervals | **joint training matches or exceeds every alternative on both test sets** |
+| 12 | Size-stratified error analysis | failures concentrate on small objects, absorbed into background |
+| 13 | Mapping prototype on a Chicago drive | end-to-end pipeline, compared against OpenStreetMap |
 | 14 | Docker service on AWS | $1.70 per video hour on CPU |
 | 15 | Latency optimization and quantization | 3.2× on GPU; int8 on CPU rejected (accuracy) |
-| 16 | Drift monitoring | aggregate confidence alarm as the retraining trigger |
+| 16 | Drift monitoring | aggregate confidence as a label-free retraining trigger |
 
 ## Scope and future work
 
