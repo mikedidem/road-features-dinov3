@@ -19,3 +19,6 @@ deploy/aws/last_batch_command.txt
 *.pt
 *.pth
 *.zip
+.ruff_cache/
+.pytest_cache/
+*.pyc
