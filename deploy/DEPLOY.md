@@ -31,6 +31,7 @@ EC2 machine (CPU or GPU) ── Docker container ─┬─ API on port 8080  (/h
 | `requirements.txt` | Python packages for the images |
 | `bench_client.py` | Measures the API from the client side (latency and throughput) |
 | `aws/up.sh`, `aws/down.sh` | All AWS steps below, automated |
+| `aws/resume.sh` | Restart a stopped demo and re-point API Gateway at its new address |
 
 ## 1. Test locally first
 
@@ -199,6 +200,13 @@ Code updates: `bash deploy/aws/redeploy.sh` (upload, cached rebuild, restart; ke
   and dashboard if no longer needed.
 
 A stopped instance still bills for its disk; a terminated one bills nothing. S3 costs cents per GB per month.
+
+**Pause and resume.** To pause the demo without deleting anything, stop the instance (console:
+Instance state -> **Stop**; an AWS Budgets action can do this automatically when spending reaches a
+threshold). To bring it back, run `bash deploy/aws/resume.sh`. Starting a stopped instance gives
+it a new public address, so the script also re-points API Gateway at it, ships the current code and
+waits for the public health check. Pressing **Start** in the console alone leaves the public URL
+pointing at the old address.
 
 ## 10. Production design (a plan; not built)
 
