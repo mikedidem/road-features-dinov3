@@ -667,7 +667,7 @@ AWS deployment (architecture, code, protections): [`deploy/DEPLOY.md`](../deploy
   detection on DINOv3), released under MIT and the DINOv3 License. The licence is in `License`.
   - The metric rewrite, the detail head, losses, LoRA, merging/ensembles, the EoMT fine-tuning
     wrapper, the audit, error analysis, mapping, deployment, optimization and monitoring code are mine.
-  - The upstream classification and detection scripts are kept unchanged.
+  - The upstream classification and detection examples, which this project does not use, were removed.
 - **DINOv3** weights and code: Meta, under the DINOv3 License.
 - **LightlyTrain** (EoMT training and the Cityscapes checkpoint): Lightly, under AGPL-3.0.
 - **VGGT**: Meta / Oxford VGG, for non-commercial use.
