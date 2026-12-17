@@ -378,7 +378,7 @@ Outputs: `map_osm.png` (on OSM tiles), `map_interactive.html`, `objects.geojson`
 
 ## 12. Deployment on AWS, latency optimization and drift monitoring (2026-12-16 evening)
 
-Code: `dinov3_stack/deploy/` (tutorial: `deploy/DEPLOY.md`), `tools/latency_study.py`, `tools/drift_signal.py`.
+Code: `dinov3_stack/deploy/` (overview: `deploy/DEPLOY.md`), `tools/latency_study.py`, `tools/drift_signal.py`.
 
 **Service.** One Docker image, two entry points:
 - **Real-time API:** FastAPI, with `/predict` (image in; class shares, confidence and timing out), `/metrics`

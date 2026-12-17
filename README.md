@@ -177,7 +177,7 @@ notebooks/              Colab notebooks: dataset preparation, fine-tuning, mergi
 tools/audit/            label audit, test scoring with bootstrap intervals, error analysis
 tools/loop_map/         video → segmentation → VGGT → 3D → map → OpenStreetMap comparison
 tools/latency_study.py, fusion_agreement.py, quantization_study.py, drift_signal.py, report_figures.py
-deploy/                 Docker service, batch video job, AWS scripts, step-by-step DEPLOY.md
+deploy/                 Docker service, batch video job, AWS scripts, deployment overview
 data/                   split id lists and preparation manifests (datasets themselves not included)
 tests/                  unit tests (merging, ensembles, evaluation caches, notebooks) and a notebook dry run, all in CI
 train_segmentation.py   frozen-backbone and LoRA training (early stages); evaluate_/infer_seg_* alongside
@@ -195,8 +195,8 @@ docker run --gpus all -p 8080:8080 -v /path/to/models:/models -e MODEL_URI=/mode
 ```
 
 Step-by-step instructions for training and evaluation are given in
-[`docs/REPORT.md` §12](docs/REPORT.md#12-repository-layout-and-how-to-reproduce), and for the AWS
-deployment in [`deploy/DEPLOY.md`](deploy/DEPLOY.md).
+[`docs/REPORT.md` §12](docs/REPORT.md#12-repository-layout-and-how-to-reproduce); the AWS
+deployment is described in [`deploy/DEPLOY.md`](deploy/DEPLOY.md).
 
 The datasets are not redistributed with this repository. BDD100K and Mapillary Vistas can be
 obtained from their official websites under their respective licences. The exact image ids of

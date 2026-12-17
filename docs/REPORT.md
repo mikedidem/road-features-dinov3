@@ -391,7 +391,7 @@ flowchart LR
 
 ## 8. Deployment on AWS
 
-One Docker image, two entry points ([`deploy/`](../deploy), step-by-step guide in
+One Docker image, two entry points ([`deploy/`](../deploy), architecture and code in
 [`deploy/DEPLOY.md`](../deploy/DEPLOY.md)):
 
 - **Real-time API** (FastAPI). `POST /predict` takes an image and returns class shares,
@@ -645,7 +645,7 @@ tools/latency_study.py  GPU latency/accuracy variants (section 9)
 tools/quantization_study.py   CPU int8 study (section 9)
 tools/drift_signal.py   is confidence a drift signal? (section 10)
 tools/report_figures.py the figures in this report and the README
-deploy/                 Docker service, batch job, AWS scripts and DEPLOY.md
+deploy/                 Docker service, batch job, AWS scripts and deployment overview
 docs/METHODS.md         complete experiment log with every configuration and caveat
 ```
 
@@ -680,7 +680,7 @@ and the original downloads from `RAW_DATA_ROOT`.
 docker build -t road-features -f deploy/Dockerfile deploy
 docker run --gpus all -p 8080:8080 -v /path/to/models:/models -e MODEL_URI=/models/joint.pt road-features
 ```
-AWS deployment, step by step: [`deploy/DEPLOY.md`](../deploy/DEPLOY.md).
+AWS deployment (architecture, code, protections): [`deploy/DEPLOY.md`](../deploy/DEPLOY.md).
 
 ## 13. Acknowledgements and licences
 
