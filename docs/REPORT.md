@@ -412,14 +412,9 @@ flowchart LR
 
 <p align="center"><img src="images/web_detect.jpg" width="820" alt="The web app running live on the demo drive, with class shares, confidence and timing"></p>
 
-| Where | Hardware | Round trip p50 | Model p50 | Throughput |
-|---|---|---|---|---|
-| Local Docker | RTX 2060 SUPER, fp16 | 143 ms | 93 ms | 7.3 img/s |
-| AWS c7i.2xlarge | 8 vCPU | 3.9 s | 3.2 s | 0.26 img/s |
-| AWS batch job, c7i.2xlarge | 8 vCPU, 1 frame/s of video | | 4.1 s | **$1.70 per video hour** |
-
-The GPU is about 30× faster than 8 CPU cores. Processing a lot of video needs GPUs, or a smaller,
-lower-resolution or quantized model.
+On GPU the model runs at about 100 ms per image (RTX 2060 SUPER, fp16). The public demo runs on an
+8-vCPU instance at about 3 s per image, and batch processing of dashcam video at 1 frame/s costs
+about **$1.70 per video hour** on that instance; GPU workers are about 30× faster.
 
 ## 9. Inference optimization: precision, quantization, resolution
 

@@ -76,14 +76,9 @@ Settings, all optional:
 
 ## Measured performance
 
-| Where | Model time per image | Round trip |
-|---|---|---|
-| Local Docker, RTX 2060 SUPER, fp16 | 93 ms | 143 ms (7.3 images/s) |
-| AWS c7i.2xlarge (8 vCPU) | 3.2 s | 3.9 s |
-
-The batch job on the c7i.2xlarge, at 1 frame per second of video, costs about **$1.70 per video
-hour**. A GPU is about 30 times faster than the 8-core CPU, so processing video at fleet scale
-needs GPU workers, or a lower input resolution (REPORT §9).
+On GPU the model runs at about 100 ms per image (RTX 2060 SUPER, fp16). The public demo runs on an
+8-vCPU instance at about 3 s per image, and batch processing of dashcam video at 1 frame/s costs
+about **$1.70 per video hour** on that instance; GPU workers are about 30× faster. Speed and accuracy trade-offs are in REPORT §9.
 
 ## Protections on the public demo
 
