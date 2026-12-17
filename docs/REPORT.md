@@ -38,7 +38,7 @@ construction, and what its failure modes are. The principal findings are summari
 | **Where it fails** | On *small* objects. For the joint model, poles, signs and lights larger than 32×32 px are found 80–97% of the time; those below 8×8 px only 7–41%. Missed objects are almost always called background, not confused with each other. |
 | **Mapping** | I ran the model on my own video, recovered camera motion and depth with [VGGT](#references), placed the detections on the map and checked them against OpenStreetMap. Result on one drive: 4 matches, 6 in-view OSM features unmatched, 37 candidate additions. |
 | **Deployment** | A Docker service with a real-time API and a batch video job, deployed on AWS (S3, EC2, IAM, API Gateway, CloudWatch). |
-| **Speed** | **3.0× faster on GPU** at batch size 1 (349 → 115 ms per image on an RTX 2060 SUPER) for a 0.3-point accuracy cost. On CPU, naive int8 quantization was tested and rejected: 4% faster, −27 points on BDD ([section 9](#9-inference-optimization-precision-quantization-resolution)). |
+| **Speed** | **3.0× faster on GPU** at batch size 1 (349 → 115 ms per image on an RTX 2060 SUPER) for a 0.3-point accuracy cost. On CPU, dynamic int8 quantization was evaluated and not adopted: 4% faster, −27 points on BDD ([section 9](#9-inference-optimization-precision-quantization-resolution)). |
 | **Monitoring** | A label-free **drift monitor** whose alarm is the retraining trigger. |
 
 The full experiment log, with every configuration, is in [`docs/METHODS.md`](METHODS.md).
@@ -78,8 +78,8 @@ The difficulty is scale. In BDD100K at 1024 px width:
 | Traffic light | 0.16% | 11 px |
 
 A ViT-S/16 sees the image as 16×16-pixel patches. At 640 px width, **82% of poles, 74% of signs
-and 87% of lights are narrower than one patch**. Most of this project is, one way or another, about
-that fact.
+and 87% of lights are narrower than one patch**. This scale mismatch is the central difficulty
+the project addresses.
 
 *Sources:* pixel shares from the BDD100K validation split, excluding ignore pixels
 ([`data/splits/bdd100k_5k_manifest.json`](../data/splits/bdd100k_5k_manifest.json)); object widths
@@ -148,8 +148,8 @@ Before scoring anything on the test sets, I audited both datasets' labels
 
 <p align="center"><img src="images/progression.png" width="760" alt="BDD100K validation mIoU at each stage, from 0.418 to 0.764"></p>
 
-The project moved through a sequence of hypotheses. Each stage below says what I tried, why, and
-what I concluded.
+Model development followed a sequence of hypotheses. Each stage states the hypothesis, the
+experiment and the conclusion.
 
 **4.1 Frozen backbone and a simple head.** DINOv3 [[1]](#references) stayed frozen, and a small
 convolutional head predicted classes at 1/16 resolution, the standard frozen-feature setting of
@@ -157,7 +157,7 @@ DINOv3's own linear evaluation [[1]](#references).
 - In a 5-epoch pilot, **input resolution was the largest single factor**: 320 px gave 0.429 and
   640 px gave 0.509.
 - A 50-epoch recipe at 640 px (AdamW [[19]](#references), learning-rate step) reached **0.565**.
-- Thin classes were badly under-predicted: poles at 0.24× their true pixel count.
+- Thin classes were strongly under-predicted: poles at 0.24× their true pixel count.
 
 **4.2 Is it the loss?** I compared cross-entropy, OHEM [[15]](#references) (training only on
 hard pixels) and Dice loss [[16]](#references). Cross-entropy won (0.540 vs 0.519 for OHEM; Dice
@@ -186,9 +186,9 @@ fine-tuned on Cityscapes [[12]](#references) with an EoMT head [[7]](#references
   class (mask classification, as in MaskFormer and Mask2Former [[8, 9]](#references)), and there is
   no separate decoder.
 - **Mapping:** Cityscapes' 19 classes map to my five by name.
-- **Result:** with **no training on my data** it scored **0.701** on BDD validation, beating
-  everything I had trained. The lesson was that full fine-tuning at high resolution beats a clever
-  head on a frozen backbone. From here on I fine-tuned this model.
+- **Result:** with **no training on my data** it scored **0.701** on BDD validation, above
+  every frozen-backbone model. Full fine-tuning at high resolution outperforms a specialised head on
+  frozen features, so all subsequent work fine-tunes this model.
 
 **4.6 Full fine-tuning.** I re-initialised the class head (19 → 5 classes) and kept the rest.
 The recipe was LightlyTrain's EoMT recipe:
@@ -222,7 +222,7 @@ as each single-dataset model saw its own.
 ## 5. Two datasets, one model: joint training vs merging vs ensembles
 
 Joint training is not always possible: the data may belong to someone else, or the license may not
-allow pooling. In that situation you receive *models*, not data. I therefore compared joint training
+allow pooling. In that setting, what can be shared is *models*, not data. I therefore compared joint training
 with three ways of combining the two single-dataset models without retraining
 ([`src/img_seg/ensemble.py`](../src/img_seg/ensemble.py)). Both models start from the same checkpoint,
 which is what makes weight averaging meaningful [[25]](#references).
@@ -236,7 +236,7 @@ which is what makes weight averaging meaningful [[25]](#references).
 <p align="center"><img src="images/merge_sweep.png" width="620" alt="Validation mIoU of the linear merge as alpha varies"></p>
 
 I chose α = 0.3, TIES λ = 1.0 and the per-class ensemble weights on validation data. Only those
-settings were tested.
+settings were scored on the test sets.
 
 ### Test results
 
@@ -270,7 +270,7 @@ Scores are five-class mIoU on the test sets. Brackets give the four-class mean w
    zero, at the cost of one forward pass. Against the single-dataset models, it ties the
    Mapillary-only model on Mapillary (0.791 each) and exceeds the BDD-only model on BDD:
    +0.009 [+0.007, +0.012] on all images and +0.010 [+0.007, +0.012] on the clean subset.
-2. **If the data can't be pooled, use the linear merge.** It is one model with the speed of one model:
+2. **Where data cannot be pooled, the linear merge is the strongest fallback.** As a single model at single-model cost, it is:
    - 0.6–1.5 points behind Joint;
    - 5.4 points better than the BDD model on Mapillary;
    - a tie with the BDD model on BDD (−0.004 [−0.010, +0.001], not significant).
@@ -290,7 +290,7 @@ and [`error_report.py`](../tools/audit/error_report.py).
 
 <p align="center"><img src="images/objects_by_size.png" width="760" alt="Share of objects found by object size for each model and class"></p>
 
-- **Small objects are the failure.** For the joint model, objects larger than 32×32 px are found
+- **Small objects account for most failures.** For the joint model, objects larger than 32×32 px are found
   80–97% of the time and objects below 8×8 px 7–41%, across the three thin classes and both test
   sets (sizes are connected-component areas: below 64 px and above 1,024 px). On Mapillary, 54% of pole objects are below 8×8 px.
 - **Misses become "other", not another class.** For the joint model on BDD:
@@ -408,7 +408,6 @@ flowchart LR
   - per-IP rate limits;
   - one request at a time on the model;
   - an upload size cap.
-- **GPU:** the new account's GPU quota was 0, so the measured cloud numbers are on CPU.
 
 <p align="center"><img src="images/web_detect.jpg" width="820" alt="The web app running live on the demo drive, with class shares, confidence and timing"></p>
 
@@ -418,7 +417,7 @@ about **$1.70 per video hour** on that instance; GPU workers are about 30× fast
 
 ## 9. Inference optimization: precision, quantization, resolution
 
-### GPU: precision and a smarter post-processing step
+### GPU: precision and post-processing
 
 All variants use the same joint model, scored on 150 BDD + 150 Mapillary validation images
 ([`tools/latency_study.py`](../tools/latency_study.py)), on a local NVIDIA RTX 2060 SUPER with
@@ -438,7 +437,7 @@ batching (D) adds a further 6%.
 
 - **fp16 has no measurable accuracy cost here:** 2.5× faster, with the same mIoU to three decimals
   on this validation subset [[21]](#references).
-- **Low-resolution fusion** is my change to EoMT's post-processing.
+- **Low-resolution fusion** is a modification of EoMT's post-processing introduced here.
   - The reference path upsamples all 200 query masks to full resolution, then combines them with the
     class scores.
   - Combining first at mask resolution, then upsampling only the 5 class maps, gives the same output
@@ -523,7 +522,7 @@ gives a mean confidence of 0.38 and marks every pixel uncertain.)
   Each metric has `Source` and `Device` dimensions, plus an aggregate copy of the drift metrics for
   the alarm.
 
-### Does confidence actually track accuracy?
+### Does confidence track accuracy?
 
 I tested this on labelled data before relying on it ([`tools/drift_signal.py`](../tools/drift_signal.py)):
 1,298 validation images, plus 234 frames of my own video.
@@ -589,8 +588,8 @@ extends.
 | **Per-frame segmentation** | Isolates what the model itself can see, which is the research question | Object recall per frame is a lower bound for a video system | Track objects across frames: a pole is seen in many frames, not one |
 | **Mapping as a single-drive demonstration** | Shows the full path from pixels to map objects end to end, with a phone and no survey equipment | The OpenStreetMap comparison shows the pipeline works; it is not a positional accuracy measurement | GPS/IMU poses, several drives per street, comparison with surveyed positions |
 | **VGGT for camera motion and depth** | Best available feed-forward reconstruction from plain video | Research use only (VGGT-1B is non-commercial) | A commercial path would use a licensed reconstruction (for example COLMAP) or vehicle GPS/IMU poses |
-| **CPU server for the public demo** | The cloud account's GPU quota was 0 at the time; CPU keeps the demo cheap and always on | Demo latency is seconds per image; the GPU timings in sections 8–9 come from GPU machines, not the demo server | A GPU instance is a configuration change in `deploy/aws/up.sh` |
-| **Naive int8 quantization only** | The standard first test | Showed that naive int8 is not viable for this model (section 9) | ViT-specific post-training quantization or quantization-aware fine-tuning |
+| **CPU server for the public demo** | The cloud account had no GPU quota; a CPU instance keeps the demo inexpensive | Demo latency is seconds per image; the GPU timings in sections 8–9 come from GPU machines, not the demo server | A GPU instance is a configuration change in `deploy/aws/up.sh` |
+| **Dynamic int8 quantization** | The standard first test of CPU quantization | Not viable for this model (section 9) | ViT-specific post-training quantization or quantization-aware fine-tuning |
 | **Retraining loop designed, not built** | The monitoring signal and alarm are the parts that can be validated without a labelling service | The alarm works end to end; the response is a documented design (section 10) | Validate the alarm against labelled performance drops, then wire it to the labelling and promotion steps in section 10 |
 | **Data preparation documented by id lists and manifests** | The archives were built interactively in notebooks during the project | Every reported number refers to a fixed, listed set of images ([`data/`](../data/README.md)); rebuilding the archives from the original downloads takes several manual steps | One script that builds all four archives from the original downloads and the id lists |
 
@@ -663,7 +662,7 @@ AWS deployment (architecture, code, protections): [`deploy/DEPLOY.md`](../deploy
 
 ## 13. Acknowledgements and licences
 
-- **Starting code.** This repository began from Sovit Ranjan Rath's
+- **Base repository.** This repository began from Sovit Ranjan Rath's
   [`dinov3_stack`](https://github.com/sovit-123/dinov3_stack) (classification, segmentation and
   detection on DINOv3), released under MIT and the DINOv3 License. The licence is in `License`.
   - The metric rewrite, the detail head, losses, LoRA, merging/ensembles, the EoMT fine-tuning

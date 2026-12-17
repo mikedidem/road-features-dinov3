@@ -5,9 +5,8 @@
 **Fine-tuning DINOv3 to find poles, traffic signs and traffic lights, evaluating it on two
 held-out test sets, and turning its detections into map objects.**
 
-> **Status: completed research project (December 2026).** Results and conclusions are final; the
-> scope and the planned extensions are listed under
-> [Scope and future work](#scope-and-future-work).
+> **Status: completed research project (December 2026).** Scope and planned extensions are
+> listed under [Scope and future work](#scope-and-future-work).
 
 <p align="center">
   <a href="https://mikedidem.github.io/road-features-dinov3/"><b>🗺️ Live map</b></a> &nbsp;·&nbsp;
@@ -25,8 +24,8 @@ held-out test sets, and turning its detections into map objects.**
 | 🗺️ **[Map](https://mikedidem.github.io/road-features-dinov3/)** | The poles, signs and lights detected in the Chicago drive, placed on the map and compared with OpenStreetMap. Open to everyone, always online. |
 | 🔍 **[Test the model](https://70mn3y6av8.execute-api.us-east-2.amazonaws.com/)** | Run the model on the demo drive, your own photo or video, or your phone camera. **Running the model needs an access code: please request it from me.** |
 
-The map is hosted on GitHub Pages and is always available. The model runs on a small CPU server
-on AWS (a few seconds per image), which is online for limited periods.
+The map is hosted on GitHub Pages and is always available. The model runs on an AWS CPU instance
+(a few seconds per image) and is brought online on request.
 
 > 📄 **Full report:** [`docs/REPORT.md`](docs/REPORT.md) covers methods, every result with confidence
 > intervals, error analysis, mapping, deployment, optimization, drift monitoring and 34 references.
@@ -72,7 +71,7 @@ enough to support map construction, and what are its failure modes?**
 flowchart LR
   subgraph A["1 · Model development"]
     direction TB
-    D[BDD100K + Mapillary Vistas<br/>5k images each] --> AU[Label audit<br/>mapping fix, corrupt masks]
+    D[BDD100K + Mapillary Vistas<br/>5k images each] --> AU[Label audit<br/>harmonised labels, corrupt masks]
     AU --> FT[Fine-tune DINOv3 ViT-S/16<br/>+ EoMT head, joint training]
     FT --> EV[Held-out test sets<br/>paired bootstrap 95% CIs]
   end
@@ -113,7 +112,7 @@ documented design ([§10](docs/REPORT.md#10-drift-monitoring)).
 | **Where it fails** | Small objects. For the joint model, poles, signs and lights larger than 32×32 px are found 80–97% of the time; those under 8×8 px, 7–41%. |
 | **Mapping** | Phone video → segmentation → VGGT poses and depth → objects with lat/lon → compared with OpenStreetMap |
 | **Production** | Docker API and batch video job on AWS (S3, EC2, IAM, API Gateway, CloudWatch) |
-| **Speed** | 3.0× faster on GPU at batch size 1 (349 → 115 ms per image, RTX 2060 SUPER) for −0.3 mIoU. Naive CPU int8 quantization was tested and rejected: 4% faster, −27 points on BDD, poles hit hardest. |
+| **Speed** | 3.0× faster on GPU at batch size 1 (349 → 115 ms per image, RTX 2060 SUPER) for −0.3 mIoU. Dynamic int8 quantization on CPU was evaluated and not adopted: 4% faster, −27 points on BDD, concentrated in poles. |
 | **Monitoring** | A label-free drift monitor whose CloudWatch alarm is the retraining trigger |
 
 <p align="center"><img src="docs/images/test_results.png" width="680" alt="Test mIoU of every model on Mapillary and BDD100K"></p>
@@ -141,19 +140,18 @@ documented design ([§10](docs/REPORT.md#10-drift-monitoring)).
 | 12 | Size-stratified error analysis | failures concentrate on small objects, absorbed into background |
 | 13 | Mapping prototype on a Chicago drive | end-to-end pipeline, compared against OpenStreetMap |
 | 14 | Docker service on AWS | $1.70 per video hour on CPU |
-| 15 | Latency optimization and quantization | 3.0× on GPU at batch 1; int8 on CPU rejected (accuracy) |
+| 15 | Latency optimization and quantization | 3.0× on GPU at batch 1; dynamic int8 on CPU not adopted (accuracy) |
 | 16 | Drift monitoring | aggregate confidence as a label-free retraining trigger |
 
 ## Scope and future work
 
-This was a time-boxed project with a fixed compute budget, and its scope was chosen to answer the
-research question within it. Each choice is documented, with its effect on the conclusions, in
-[report §11](docs/REPORT.md#11-scope-and-future-work).
+The project ran on a fixed compute budget. Each scope choice and its effect on the conclusions
+is documented in [report §11](docs/REPORT.md#11-scope-and-future-work).
 
 - **Scope decisions:** 5,000-image training subsets (so every method was compared on the same
   data); one training run per final model; four map classes; per-frame segmentation; mapping shown
   on one drive; a CPU server for the public demo.
-- **Future work, in priority order**, each framed as a question for the next experiment:
+- **Future work, in priority order:**
   1. **Small-object recall:** compare higher input resolution and targeted tiling at comparable
      inference budgets, reporting recall by object size and class alongside mIoU.
   2. **Map accuracy:** use GPS/IMU camera poses and independently surveyed object locations to
@@ -204,7 +202,7 @@ every split, and the preparation settings, are provided in [`data/`](data/README
 
 ## Acknowledgements
 
-- **Starting code:** the repository began from Sovit Ranjan Rath's
+- **Base repository:** the repository began from Sovit Ranjan Rath's
   [`dinov3_stack`](https://github.com/sovit-123/dinov3_stack) (MIT and the DINOv3 License). The
   segmentation research, audit, mapping, deployment, optimization and monitoring work described here
   is my own.
