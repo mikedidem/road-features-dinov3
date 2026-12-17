@@ -1,5 +1,7 @@
 # Road features from street imagery
 
+[![CI](https://github.com/mikedidem/road-features-dinov3/actions/workflows/ci.yml/badge.svg)](https://github.com/mikedidem/road-features-dinov3/actions/workflows/ci.yml)
+
 **Fine-tuning DINOv3 to find poles, traffic signs and traffic lights, testing it honestly on two
 datasets, and turning its detections into map objects.**
 
@@ -12,12 +14,20 @@ datasets, and turning its detections into map objects.**
 
 ## Why
 
-A map of roads needs to know where the road furniture is: every pole, sign and traffic light. These
-objects are small and thin, and to a vision transformer they are often narrower than one 16-pixel
-patch. I wanted to find out three things:
-- how far a general-purpose vision foundation model can go on this task;
-- what actually limits it;
-- what it takes to go from per-pixel predictions to objects on a map.
+Signs, traffic lights and poles are what a driver actually reads: speed limits, stop signs, where
+the signals are. A map that knows them is only as good as its last update, and surveying streets
+by hand does not scale. Ordinary camera footage could keep such a map current, but only if a model
+can reliably find these objects in it.
+
+They are hard to find for a specific, measurable reason: they are tiny. In BDD100K at 1024 px
+width, the median pole is 7 px wide and the median traffic light 10 px. A ViT-S/16 reads the image
+in 16×16-pixel patches, so most of these objects are smaller than the unit the model sees. A
+single benchmark score hides this, because it is dominated by large regions like road and
+buildings.
+
+So the question was practical: **can a general-purpose vision foundation model (DINOv3),
+fine-tuned on public driving data, find these thin objects well enough to put them on a map, and
+where exactly does it break?**
 
 ## Highlights
 
@@ -73,6 +83,8 @@ tools/audit/            label audit, test scoring with bootstrap intervals, erro
 tools/loop_map/         video → segmentation → VGGT → 3D → map → OpenStreetMap comparison
 tools/latency_study.py, quantization_study.py, drift_signal.py, report_figures.py
 deploy/                 Docker service, batch video job, AWS scripts, step-by-step DEPLOY.md
+tests/                  unit tests for merging and ensembles (run in CI)
+train_segmentation.py   frozen-backbone and LoRA training (early stages); evaluate_/infer_seg_* alongside
 ```
 
 ## Quick start

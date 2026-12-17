@@ -22,7 +22,6 @@ from pathlib import Path
 import cv2
 import numpy as np
 import torch
-from PIL import Image
 
 from app.overlay import overlay
 from app.segmenter import Segmenter, fetch

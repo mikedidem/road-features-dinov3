@@ -587,7 +587,7 @@ tools/loop_map/         video → segmentation → VGGT → 3D → map → OpenS
 tools/latency_study.py  GPU latency/accuracy variants (section 9)
 tools/quantization_study.py   CPU int8 study (section 9)
 tools/drift_signal.py   is confidence a drift signal? (section 10)
-tools/report_figures.py the figures in this README
+tools/report_figures.py the figures in this report and the README
 deploy/                 Docker service, batch job, AWS scripts and DEPLOY.md
 docs/METHODS.md         complete experiment log with every configuration and caveat
 ```

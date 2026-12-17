@@ -7,7 +7,6 @@ cached in tiles/) and map_interactive.html (Leaflet; tiles load in the browser).
 Categories: agree (detected and in OSM), osm_only (in OSM along the drive, not detected),
 detected_only (detected, nothing comparable in OSM: candidate map update for review).
 """
-import io
 import json
 import math
 import sys

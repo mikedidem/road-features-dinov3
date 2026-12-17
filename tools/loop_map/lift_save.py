@@ -1,11 +1,24 @@
-"""Lift both stretches once and save map-frame points for fast iteration; plot raw points over OSM."""
-import sys, numpy as np
+"""Lift both stretches once and save map-frame points for fast iteration; plot raw points over OSM.
+
+    python tools/loop_map/lift_save.py <loop dir>
+
+Reads segments/<stretch>.npz (map_segments.py) and osm.json; its output is read by map_final.py.
+"""
+import sys
 from pathlib import Path
-sys.path.insert(0, 'loop')
-import map_segments as M
-from map_georef import load_osm, to_xy
-import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
-root = Path('loop'); streets, features = load_osm(root / 'osm.json')
+
+import matplotlib
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import map_segments as M  # noqa: E402
+from map_georef import load_osm, to_xy  # noqa: E402
+
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt  # noqa: E402
+
+root = Path(sys.argv[1] if len(sys.argv) > 1 else 'loop')
+streets, features = load_osm(root / 'osm.json')
 fig, ax = plt.subplots(figsize=(8, 10))
 for _, s in streets: ax.plot(s[:, 0], s[:, 1], color='#dddddd', lw=8, zorder=1)
 for name, cfg in M.STRETCHES.items():

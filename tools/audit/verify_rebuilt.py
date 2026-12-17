@@ -6,7 +6,7 @@ DATA = _os.environ.get('DATA_ROOT', str(_P(ROOT).parent))  # where the dataset z
 import sys, json
 from pathlib import Path
 sys.path.insert(0, ROOT)
-from src.img_seg.street_scene import extract_dataset, load_pairs, check_pairs, prepare_test_set
+from src.img_seg.street_scene import load_pairs, check_pairs, prepare_test_set
 
 if __name__ == '__main__':
     S = Path(sys.argv[1])

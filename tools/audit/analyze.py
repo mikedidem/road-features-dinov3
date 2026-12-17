@@ -112,7 +112,6 @@ def main():
         d = np.load(f)
         data[model, name] = (list(d['ids']), d['tables'].astype(np.int64))
     models = [m for m in MODEL_NAMES if any(k[0] == m for k in data)]
-    lut = {'bdd_test': BDD, 'bdd_val': BDD}
 
     # 1. reproduction of the saved Colab test scores (old mapping)
     saved = json.loads(RESULTS.read_text())

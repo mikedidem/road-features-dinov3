@@ -3,7 +3,7 @@ import numpy as np
 from pathlib import Path
 from PIL import Image
 sys.path.insert(0, '.')
-from analyze import BDD, fold, summary, row, HEADER, bootstrap
+from analyze import BDD, fold, summary, row, HEADER
 cache = Path(sys.argv[1]); flagged = json.load(open('bdd_bigthings.json'))
 print(HEADER)
 for name in ('bdd_val', 'bdd_test'):

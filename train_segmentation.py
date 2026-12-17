@@ -1,7 +1,6 @@
 import torch
 import os
 import argparse
-import torch.nn as nn
 import yaml
 import numpy as np
 import random
