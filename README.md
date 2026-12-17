@@ -8,6 +8,15 @@ datasets, and turning its detections into map objects.**
 <p align="center"><img src="docs/images/loop_detections.gif" width="560" alt="The fine-tuned model running on my own drive through downtown Chicago: road in purple, poles in green, signs in yellow, lights in red"></p>
 <p align="center"><sub>The final model on my own phone video, recorded in downtown Chicago on 9 July 2025. It never saw this video in training.</sub></p>
 
+## Live demo
+
+| | |
+|---|---|
+| 🗺️ **[Map](https://70mn3y6av8.execute-api.us-east-2.amazonaws.com/map)** | The poles, signs and lights detected in the Chicago drive, placed on the map and compared with OpenStreetMap. Open to everyone. |
+| 🔍 **[Test the model](https://70mn3y6av8.execute-api.us-east-2.amazonaws.com/)** | Run the model on the demo drive, your own photo or video, or your phone camera. **Running the model needs an access code: please request it from me.** |
+
+The demo runs on a small CPU server on AWS (a few seconds per image) and is online for a limited time.
+
 > 📄 **Full report:** [`docs/REPORT.md`](docs/REPORT.md) covers methods, every result with confidence
 > intervals, error analysis, mapping, deployment, optimization, drift monitoring and 34 references.
 > The complete experiment log is [`docs/METHODS.md`](docs/METHODS.md).
