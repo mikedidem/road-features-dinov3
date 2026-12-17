@@ -1,0 +1,17 @@
+ALL_CLASSES:
+  - road
+  - pole
+  - traffic sign
+  - traffic light
+  - other
+
+INDEXED_MASKS: true
+
+LABEL_COLORS_LIST: &street_scene_colors
+  - [128, 64, 128]
+  - [0, 200, 255]
+  - [255, 224, 0]
+  - [255, 70, 40]
+  - [95, 95, 95]
+
+VIS_LABEL_MAP: *street_scene_colors

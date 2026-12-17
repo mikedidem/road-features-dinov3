@@ -1,0 +1,1219 @@
+{
+ "90752702-3bc4fb88": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.168
+  }
+ },
+ "76086224-55d9b6e8": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.06
+  }
+ },
+ "051d6f8d-ab210000": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.025
+  }
+ },
+ "69e2da2d-da0aa166": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.078
+  }
+ },
+ "ba508231-1b6ab5b0": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.11
+  }
+ },
+ "c66c630d-8cc5464a": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.128
+  }
+ },
+ "00e9be89-00001195": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.087
+  }
+ },
+ "5fcb2ae7-70bb5872": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.402
+  }
+ },
+ "00e9be89-00001440": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.072
+  }
+ },
+ "9d7e33d3-36c05b13": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.034
+  }
+ },
+ "adc8a7c2-53fbce26": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.021
+  }
+ },
+ "58131720-60ff7a89": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.107
+  }
+ },
+ "4c758b61-ec84d797": {
+  "split": "train",
+  "classes": [
+   7,
+   5
+  ],
+  "share": {
+   "7": 0.072,
+   "5": 0.13
+  }
+ },
+ "6d6e4648-f12578e5": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.107
+  }
+ },
+ "00e9be89-00001310": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.093
+  }
+ },
+ "00e9be89-00001685": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.077
+  }
+ },
+ "4252b0df-39f4da03": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.234
+  }
+ },
+ "6e631f87-7d308e09": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.15
+  }
+ },
+ "c1211833-db271204": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.476
+  }
+ },
+ "00e9be89-00001290": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.054
+  }
+ },
+ "c44c7f5c-9bef0aea": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.137
+  }
+ },
+ "ab675c86-c775042d": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.28
+  }
+ },
+ "6b9077b7-e6a07c88": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.222
+  }
+ },
+ "7a80b62a-7e95b93d": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.154
+  }
+ },
+ "5330e5d4-4964dfed": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.129
+  }
+ },
+ "04200e90-4a4c631e": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.329
+  }
+ },
+ "0a0c3694-f3444902": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.215
+  }
+ },
+ "19fd86f6-50e7440b": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.226
+  }
+ },
+ "85b86952-bed80a1a": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.126
+  }
+ },
+ "9df859c5-69eac3c7": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.054
+  }
+ },
+ "97074d30-955acabe": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.05
+  }
+ },
+ "65cb9df3-fac178ed": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.573
+  }
+ },
+ "ad73ec70-c8312a27": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.398
+  }
+ },
+ "84a270ad-87628383": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.193
+  }
+ },
+ "91051a8d-dc9c6637": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.099
+  }
+ },
+ "b71d7574-015d9d5d": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.056
+  }
+ },
+ "44babb70-10b348cc": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.248
+  }
+ },
+ "a11b0da5-014d5c45": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.241
+  }
+ },
+ "5dc0ab8c-21260001": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.033
+  }
+ },
+ "5db5eb44-b638bce5": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.129
+  }
+ },
+ "a4ce8afe-fe4b5d30": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.658
+  }
+ },
+ "8dc160b2-2f05e83f": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.147
+  }
+ },
+ "5a36ceba-877d599f": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.094
+  }
+ },
+ "1c7b0fd4-00000000": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.05
+  }
+ },
+ "00e9be89-00001245": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.084
+  }
+ },
+ "00e9be89-00001220": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.126
+  }
+ },
+ "a947d000-9a5de9de": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.267
+  }
+ },
+ "77fc2c16-b82f74a7": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.026
+  }
+ },
+ "9d3e6f33-49b7f110": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.205
+  }
+ },
+ "a7390e30-6f34a2ee": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.134
+  }
+ },
+ "00e9be89-00001305": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.05
+  }
+ },
+ "16a98dc3-c4e8cceb": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.091
+  }
+ },
+ "6adc9382-16bdd2c2": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.055
+  }
+ },
+ "1ee15aed-5ba3af14": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.03
+  }
+ },
+ "29ede712-6d290bbf": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.136
+  }
+ },
+ "042d4997-ba286e85": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.114
+  }
+ },
+ "a10957b3-f6fc1c47": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.251
+  }
+ },
+ "1598acd3-9cb894c9": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.07
+  }
+ },
+ "c4353b9c-9d50cbe9": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.143
+  }
+ },
+ "5358efb3-dacc8972": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.179
+  }
+ },
+ "3c98a6d7-ba8233df": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.058
+  }
+ },
+ "07dbeef2-301c99ae": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.204
+  }
+ },
+ "00e9be89-00001445": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.202
+  }
+ },
+ "be3159f3-16212270": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.055
+  }
+ },
+ "79b0b8e6-d4125e2d": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.27
+  }
+ },
+ "87e78191-51478b69": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.433
+  }
+ },
+ "37fbe72b-ccebd094": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.13
+  }
+ },
+ "6866acb3-cf17e759": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.055
+  }
+ },
+ "9e422278-026c502f": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.06
+  }
+ },
+ "0a9d2d3e-50c65398": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.106
+  }
+ },
+ "15430558-02a7d763": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.023
+  }
+ },
+ "59cde7c7-344bffb1": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.284
+  }
+ },
+ "00e9be89-00001840": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.078
+  }
+ },
+ "53dac4fb-804cd054": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.082
+  }
+ },
+ "5dc0ab8c-21260000": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.036
+  }
+ },
+ "b896b680-ce014e4d": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.139
+  }
+ },
+ "6c34997c-1bae21b3": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.1
+  }
+ },
+ "307ce959-b55ab09a": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.051
+  }
+ },
+ "71b328f8-02e6f148": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.237
+  }
+ },
+ "b4e7cde5-3ae908a3": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.141
+  }
+ },
+ "54032983-5be58724": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.032
+  }
+ },
+ "435b07c6-eb7106a5": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.1
+  }
+ },
+ "bcaa771b-5ace3b37": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.085
+  }
+ },
+ "23112889-a8ce8bc7": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.209
+  }
+ },
+ "6f4e162e-3e33b5c0": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.073
+  }
+ },
+ "325bf3b3-7f830f7e": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.189
+  }
+ },
+ "21154886-00000000": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.02
+  }
+ },
+ "2d89f625-5e44c56a": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.202
+  }
+ },
+ "b3121071-581b2755": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.229
+  }
+ },
+ "99e9d816-7fdd0a07": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.056
+  }
+ },
+ "7899f781-c6b28645": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.025
+  }
+ },
+ "00e9be89-00001585": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.058
+  }
+ },
+ "1c29669f-1237cc57": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.253
+  }
+ },
+ "83838155-d76ddd71": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.083
+  }
+ },
+ "488ed5c3-c9dc72c1": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.49
+  }
+ },
+ "7b966290-00000000": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.055
+  }
+ },
+ "6f87b692-da34b51e": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.106
+  }
+ },
+ "53d82b1f-2c2bfff8": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.484
+  }
+ },
+ "c7706d20-5f4987db": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.321
+  }
+ },
+ "50c11f3a-123d50d9": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.082
+  }
+ },
+ "00e9be89-00001665": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.052
+  }
+ },
+ "bbe207fc-fdb1b49f": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.124
+  }
+ },
+ "700c3115-5b5b7652": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.721
+  }
+ },
+ "2550017d-67e2f647": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.177
+  }
+ },
+ "10fa3de1-54566bd3": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.245
+  }
+ },
+ "6a626ee3-61100bbc": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.139
+  }
+ },
+ "53ac0a14-59b81877": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.182
+  }
+ },
+ "30bccc7f-1583da8e": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.09
+  }
+ },
+ "9a58e8e4-4b400dc1": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.146
+  }
+ },
+ "802d8d74-d8efa049": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.022
+  }
+ },
+ "1404fa63-f047c348": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.1
+  }
+ },
+ "327e2f77-99160976": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.044
+  }
+ },
+ "6c173cf1-4335c0a4": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.366
+  }
+ },
+ "7cc62378-bef9c94a": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.055
+  }
+ },
+ "2d529562-29dfe9ae": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.198
+  }
+ },
+ "161386ee-a7326d9c": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.337
+  }
+ },
+ "133a443d-88a3020f": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.037
+  }
+ },
+ "afc3456c-b6b9a65d": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.217
+  }
+ },
+ "9a2afc0a-203514f1": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.057
+  }
+ },
+ "1f4b8e7d-82f7e836": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.202
+  }
+ },
+ "6d123c60-f87b97bc": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.523
+  }
+ },
+ "3ec9d86d-00000000": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.056
+  }
+ },
+ "4a45ec3b-5272157a": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.133
+  }
+ },
+ "88c7312d-88e0e652": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.352
+  }
+ },
+ "147745bb-f8c17b94": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.133
+  }
+ },
+ "08ef9f76-37ebfa18": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.305
+  }
+ },
+ "7e1e0d3d-92911758": {
+  "split": "train",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.101
+  }
+ },
+ "4858c964-00000000": {
+  "split": "train",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.022
+  }
+ },
+ "644c8566-4b32a31f": {
+  "split": "train",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.43
+  }
+ },
+ "abfbfcb1-0e220001": {
+  "split": "val",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.054
+  }
+ },
+ "8bffba2a-8fbc586f": {
+  "split": "val",
+  "classes": [
+   7
+  ],
+  "share": {
+   "7": 0.056
+  }
+ },
+ "9713a985-0772f783": {
+  "split": "val",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.18
+  }
+ },
+ "9e96400a-88d31c9e": {
+  "split": "val",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.092
+  }
+ },
+ "a7a4f4fc-798c80d6": {
+  "split": "val",
+  "classes": [
+   6
+  ],
+  "share": {
+   "6": 0.024
+  }
+ },
+ "8df81748-4fe371e7": {
+  "split": "val",
+  "classes": [
+   5
+  ],
+  "share": {
+   "5": 0.1
+  }
+ }
+}

@@ -1,0 +1,21 @@
+*.swp
+*.swo
+__pycache__
+
+.env
+weights/*
+!weights/readme.txt
+input/*
+!input/readme.txt
+outputs/
+src/detection/config_test.py
+# deployment state and secrets (generated per account; never commit)
+deploy/aws/state.env
+deploy/aws/userdata.sh
+deploy/aws/dashboard.json
+deploy/aws/deploy.tgz
+deploy/aws/cf_*.json
+deploy/aws/last_batch_command.txt
+*.pt
+*.pth
+*.zip

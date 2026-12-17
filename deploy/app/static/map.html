@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1720">
+<title>Road features · map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --bg:#f5f6f8; --surface:#ffffff; --surface-2:#eef0f3; --text:#14181f; --muted:#5d6675; --line:#e2e5ea;
+  --accent:#257de0; --shadow:0 1px 2px rgba(16,24,40,.08),0 8px 28px rgba(16,24,40,.12);
+  --agree:#00b894; --missed:#f47230; --new:#257de0; --unseen:#8a93a3; --path:#1f2937;
+  --road:#6a4ce2; --pole:#00b894; --sign:#f2a600; --light:#ec4647;
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0b0f14; --surface:#141a22; --surface-2:#1b232d; --text:#e8ecf1; --muted:#96a0ae; --line:#26303b;
+  --accent:#338ced; --agree:#00a888; --missed:#e76624; --new:#338ced; --unseen:#7b8494; --path:#e5e7eb;
+  --shadow:0 1px 2px rgba(0,0,0,.5),0 10px 30px rgba(0,0,0,.45); color-scheme:dark}}
+[hidden]{display:none!important} *{box-sizing:border-box} html,body{margin:0;height:100%;background:var(--bg);color:var(--text)}
+a{color:var(--accent);text-decoration:none}
+header{position:fixed;top:0;left:0;right:0;z-index:1000;background:color-mix(in srgb,var(--bg) 82%,transparent);
+  backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:12px;padding:10px 16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:-.01em}
+.logo{width:28px;height:28px;border-radius:8px;background:conic-gradient(from 210deg,var(--road),var(--pole),var(--sign),var(--light),var(--road))}
+nav{margin-left:auto;display:flex;gap:4px;background:var(--surface-2);padding:4px;border-radius:999px}
+nav a{padding:6px 14px;border-radius:999px;color:var(--muted);font-size:14px;font-weight:550}
+nav a.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+#map{position:fixed;inset:53px 0 0 0;background:var(--surface-2)}
+.leaflet-container{font:inherit}
+.basemap{filter:grayscale(.85) contrast(.92) brightness(1.04)}
+@media (prefers-color-scheme:dark){.basemap{filter:grayscale(1) invert(1) contrast(.85) brightness(.85)}}
+.leaflet-control-attribution{font-size:10.5px}
+/* panel: card on the left on wide screens, bottom sheet on phones */
+.panel{position:fixed;z-index:999;top:69px;left:16px;width:360px;max-height:calc(100% - 85px);overflow:auto;
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px}
+.grip{display:none}
+.panel h1{font-size:19px;line-height:1.25;margin:0 0 6px;letter-spacing:-.015em}
+.panel p{margin:0 0 12px;color:var(--muted);font-size:13.5px;line-height:1.5}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.stat{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;border:1px solid var(--line);
+  background:var(--surface);cursor:pointer;text-align:left;font:inherit;color:var(--text);transition:opacity .2s,border-color .2s}
+.stat[aria-pressed=false]{opacity:.42}
+.stat b{font-size:20px;font-variant-numeric:tabular-nums;display:block;line-height:1}
+.stat span{font-size:12px;color:var(--muted);line-height:1.3}
+.sw{width:14px;height:14px;border-radius:50%;flex:none}
+.sw.hollow{background:transparent!important;border:2.5px solid}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);
+  background:var(--surface);font:inherit;font-size:13px;color:var(--text);cursor:pointer}
+.pill[aria-pressed=false]{opacity:.42}
+.pill svg{width:12px;height:12px}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:14px 0 6px}
+details{border-top:1px solid var(--line);padding-top:10px;margin-top:6px}
+summary{cursor:pointer;font-weight:600;font-size:14px;list-style:none;display:flex;justify-content:space-between}
+summary::after{content:"+";color:var(--muted)} details[open] summary::after{content:"–"}
+ol{margin:10px 0 4px;padding-left:18px;color:var(--muted);font-size:13px;line-height:1.55}
+ol b{color:var(--text);font-weight:600}
+.legend-path{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-top:4px}
+.legend-path i{width:34px;border-top:3px dotted var(--path)}
+/* markers */
+.mk{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))}
+.arrow{color:var(--path);opacity:.85}
+.leaflet-popup-content-wrapper{border-radius:12px;background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.leaflet-popup-tip{background:var(--surface)}
+.leaflet-popup-content{margin:12px 14px;font-size:13.5px;line-height:1.45}
+.pop b{font-size:14.5px} .pop .tag{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;font-size:12px;color:#fff}
+.pop .k{color:var(--muted)}
+.leaflet-tooltip.stretch{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;
+  box-shadow:var(--shadow);font-size:12px;font-weight:600;padding:4px 8px}
+.leaflet-tooltip.stretch::before{display:none}
+@media(max-width:760px){
+  .panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:62%;border-radius:18px 18px 0 0;
+    padding:8px 16px calc(16px + env(safe-area-inset-bottom));transition:transform .3s ease}
+  .panel.collapsed{transform:translateY(calc(100% - 150px))}
+  .grip{display:block;width:42px;height:5px;border-radius:9px;background:var(--line);margin:4px auto 10px;cursor:pointer;border:0}
+  .bar{padding:8px 12px} nav a{padding:6px 11px}
+  #map{inset:49px 0 0 0}
+}
+</style></head>
+<body>
+<header><div class="bar">
+  <div class="brand"><div class="logo"></div><span>Road features</span></div>
+  <nav><a href="./">Detect</a><a class="on" href="map">Map</a></nav>
+</div></header>
+<div id="map" role="application" aria-label="Map of detected road features in downtown Chicago"></div>
+
+<aside class="panel collapsed" id="panel">
+  <button class="grip" id="grip" aria-label="Expand or collapse the panel"></button>
+  <h1>From a phone video to map objects</h1>
+  <p>A 78-second drive through downtown Chicago, recorded on 9 July 2025. Every pole, sign and traffic light detected in the video was
+     placed on the map and checked against OpenStreetMap.</p>
+  <div class="stats" id="stats"></div>
+  <h2>Object type</h2>
+  <div class="row" id="classes"></div>
+  <div class="legend-path"><i></i> vehicle path, in the driving lane</div>
+  <details>
+    <summary>How this map was made</summary>
+    <ol>
+      <li><b>Detect</b>: the segmentation model labels poles, signs and lights in every frame.</li>
+      <li><b>Reconstruct</b>: VGGT estimates the camera's motion and per-pixel depth from the frames.</li>
+      <li><b>Lift</b>: detected pixels with confident depth become 3D points, projected on the ground.</li>
+      <li><b>Georeference</b>: each stretch is placed on the map from two known intersections.</li>
+      <li><b>Group</b>: nearby points seen in several frames become one object.</li>
+      <li><b>Compare</b>: objects are matched to OpenStreetMap: agree, missed, or new.</li>
+    </ol>
+  </details>
+  <details>
+    <summary>Limits</summary>
+    <ol>
+      <li>Hand-held phone: two of four stretches could be reconstructed.</li>
+      <li>No GPS: placement uses two intersections per stretch.</li>
+      <li>Depth smears thin objects ~5 m along the view, so some poles appear twice.</li>
+      <li>OpenStreetMap maps few street lamps here, so "new" mostly means "not in OSM".</li>
+    </ol>
+  </details>
+</aside>
+
+<script>
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+const STATUS = {
+  agree:         {label: 'agree with OpenStreetMap', colour: '--agree', hollow: false},
+  detected_only: {label: 'new: not in OpenStreetMap', colour: '--new', hollow: false},
+  osm_only:      {label: 'in OpenStreetMap, missed', colour: '--missed', hollow: true},
+  not_in_view:   {label: 'in OpenStreetMap, never in view', colour: '--unseen', hollow: true},
+};
+const CLASSES = {'pole': 'circle', 'traffic sign': 'square', 'traffic light': 'triangle'};
+const shapeSvg = (shape, fill, stroke, size, sw) => {
+  const h = size / 2, p = sw / 2 + 1;
+  const body = shape === 'circle' ? `<circle cx="${h}" cy="${h}" r="${h - p}"/>`
+    : shape === 'square' ? `<rect x="${p}" y="${p}" width="${size - 2 * p}" height="${size - 2 * p}" rx="2"/>`
+    : `<polygon points="${h},${p} ${size - p},${size - p} ${p},${size - p}" stroke-linejoin="round"/>`;
+  return `<svg class="mk" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}">${body}</svg>`;
+};
+const map = L.map('map', {zoomControl: false, attributionControl: true});
+L.control.zoom({position: 'topright'}).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19, className: 'basemap',
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(map);
+
+const show = {status: new Set(Object.keys(STATUS)), cls: new Set(Object.keys(CLASSES))};
+let layer = L.layerGroup().addTo(map), DATA;
+
+function draw() {
+  layer.clearLayers();
+  for (const p of DATA.points) {
+    if (!show.status.has(p.status) || !show.cls.has(p.class)) continue;
+    const st = STATUS[p.status], c = css(st.colour), size = p.class === 'pole' ? 14 : 17;
+    const svg = shapeSvg(CLASSES[p.class], st.hollow ? (dark ? '#141a22' : '#ffffff') : c, st.hollow ? c : (dark ? '#0b0f14' : '#ffffff'), size, st.hollow ? 2.5 : 1.5);
+    const m = L.marker([p.lat, p.lon], {icon: L.divIcon({html: svg, className: '', iconSize: [size, size]}), keyboard: true,
+                                         title: `${p.class}: ${st.label}`});
+    m.bindPopup(`<div class="pop"><b>${p.class[0].toUpperCase() + p.class.slice(1)}</b><br>
+      <span class="tag" style="background:${c}">${st.label}</span><br>
+      ${p.offset_m != null ? `<span class="k">distance to the OSM feature:</span> ${p.offset_m} m<br>` : ''}
+      ${p.frames_seen ? `<span class="k">seen in</span> ${p.frames_seen} frames<br>` : ''}
+      ${p.osm ? `<span class="k">OSM:</span> ${p.osm}` : ''}</div>`);
+    layer.addLayer(m);
+  }
+}
+
+function buildControls() {
+  const stats = document.getElementById('stats');
+  for (const [k, st] of Object.entries(STATUS)) {
+    const b = document.createElement('button');
+    b.className = 'stat'; b.setAttribute('aria-pressed', 'true');
+    b.innerHTML = `<span class="sw ${st.hollow ? 'hollow' : ''}" style="background:var(${st.colour});border-color:var(${st.colour})"></span>
+                   <div><b>${DATA.counts[k]}</b><span>${st.label}</span></div>`;
+    b.onclick = () => { show.status.has(k) ? show.status.delete(k) : show.status.add(k); b.setAttribute('aria-pressed', show.status.has(k)); draw(); };
+    stats.appendChild(b);
+  }
+  const row = document.getElementById('classes');
+  for (const [k, shape] of Object.entries(CLASSES)) {
+    const b = document.createElement('button');
+    b.className = 'pill'; b.setAttribute('aria-pressed', 'true');
+    b.innerHTML = shapeSvg(shape, 'currentColor', 'none', 12, 0) + k;
+    b.onclick = () => { show.cls.has(k) ? show.cls.delete(k) : show.cls.add(k); b.setAttribute('aria-pressed', show.cls.has(k)); draw(); };
+    row.appendChild(b);
+  }
+}
+
+function drawPaths() {
+  const pc = css('--path'), lines = [];
+  for (const s of DATA.stretches) {
+    // soft casing under a dotted line keeps it readable on any basemap
+    L.polyline(s.path, {color: dark ? '#000' : '#fff', weight: 7, opacity: .55, lineCap: 'round', interactive: false}).addTo(map);
+    const line = L.polyline(s.path, {color: pc, weight: 3.5, dashArray: '1 8', lineCap: 'round', opacity: .95}).addTo(map);
+    line.bindTooltip(`${s.name} · ${s.length_m} m`, {sticky: true, className: 'stretch'});
+    lines.push(line);
+    // direction chevrons about every 35 m
+    const step = Math.max(1, Math.round(s.path.length / (s.length_m / 35)));
+    for (let i = Math.floor(step / 2); i < s.path.length - 1; i += step) {
+      const html = `<svg class="arrow" width="16" height="16" viewBox="0 0 16 16" style="transform:rotate(${s.bearing[i]}deg)">
+        <path d="M4 10 L8 5 L12 10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      L.marker(s.path[i], {icon: L.divIcon({html, className: '', iconSize: [16, 16]}), interactive: false}).addTo(map);
+    }
+    L.marker(s.path[0], {icon: L.divIcon({html: `<svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="${pc}" stroke="${dark ? '#000' : '#fff'}" stroke-width="2"/></svg>`, className: '', iconSize: [12, 12]}),
+                         interactive: false}).addTo(map);
+  }
+  return L.featureGroup(lines);
+}
+
+fetch('map_data.json').then(r => r.json()).then(d => {
+  DATA = d; buildControls(); const g = drawPaths(); draw();
+  const wide = innerWidth > 760;
+  map.fitBounds(g.getBounds(), {paddingTopLeft: wide ? [400, 40] : [30, 30], paddingBottomRight: wide ? [40, 40] : [30, 170]});
+});
+const panel = document.getElementById('panel');
+document.getElementById('grip').onclick = () => panel.classList.toggle('collapsed');
+if (innerWidth > 760) panel.classList.remove('collapsed');
+</script>
+</body></html>
