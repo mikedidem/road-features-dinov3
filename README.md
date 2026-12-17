@@ -65,6 +65,40 @@ enough to support map construction, and what are its failure modes?**
 6. A deployed inference service with label-free drift monitoring, and an evaluation of latency,
    precision and quantization trade-offs.
 
+## Pipeline
+
+```mermaid
+flowchart LR
+  subgraph A["1 · Model development"]
+    direction TB
+    D[BDD100K + Mapillary Vistas<br/>5k images each] --> AU[Label audit<br/>mapping fix, corrupt masks]
+    AU --> FT[Fine-tune DINOv3 ViT-S/16<br/>+ EoMT head, joint training]
+    FT --> EV[Held-out test sets<br/>paired bootstrap 95% CIs]
+  end
+  subgraph B["2 · Video to map"]
+    direction TB
+    V[Dashcam / phone video] --> SG[Per-frame segmentation<br/>road, pole, sign, light]
+    V --> VG[Camera poses + depth<br/>VGGT-1B]
+    SG --> LF[Lift detections to 3D<br/>georeference on intersections]
+    VG --> LF
+    LF --> OB[Map objects with lat/lon<br/>compared with OpenStreetMap]
+  end
+  subgraph C["3 · Production"]
+    direction TB
+    API[Docker + FastAPI service<br/>and batch video job] --> AWS[AWS: API Gateway, EC2, S3]
+    AWS --> MON[CloudWatch: latency,<br/>throughput, confidence]
+    MON --> DR[Drift alarm<br/>retraining trigger]
+  end
+  EV --> SG
+  EV --> API
+  DR -.-> FT
+```
+
+Stage 1 produces and validates the model ([report §2–6](docs/REPORT.md#2-data)), stage 2 turns its
+detections into map objects ([§7](docs/REPORT.md#7-from-pixels-to-a-map)), and stage 3 serves and
+monitors it ([§8–10](docs/REPORT.md#8-deployment-on-aws)). The dashed arrow closes the loop: a
+drift alarm triggers new labelling and fine-tuning.
+
 ## Highlights
 
 | | |
