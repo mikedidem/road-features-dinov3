@@ -1,6 +1,6 @@
 """Training losses: plain cross-entropy, OHEM cross-entropy, and Dice.
 
-- ce:   nn.CrossEntropyLoss, the tutorial default.
+- ce:   nn.CrossEntropyLoss, the default.
 - ohem: online hard example mining cross-entropy, as in MMSegmentation's
         OHEMPixelSampler (thresh=0.7) used by many Cityscapes models. Only pixels
         whose ground-truth class probability is below the threshold are kept,

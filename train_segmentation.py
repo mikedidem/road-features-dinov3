@@ -120,7 +120,7 @@ parser.add_argument(
 )
 parser.add_argument(
     '--feature-extractor',
-    '--feautre-extractor',  # the original tutorial's spelling, kept so old commands still work
+    '--feautre-extractor',  # original misspelling, kept so old commands still work
     dest='feature_extractor',
     default='multi',
     choices=['last', 'multi'],
@@ -130,7 +130,7 @@ parser.add_argument(
     '--decoder',
     default='simple',
     choices=['simple', 'detail'],
-    help='simple: tutorial head at 1/16 resolution; detail: 1/4-resolution head with an RGB detail path'
+    help='simple: linear head at 1/16 resolution; detail: 1/4-resolution head with an RGB detail path'
 )
 parser.add_argument(
     '--loss',

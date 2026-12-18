@@ -1,6 +1,6 @@
 """Semantic segmentation metrics computed from one dataset-wide confusion matrix.
 
-The tutorial version (copied from ESPNet's IOUEval) computed IoU per batch and
+The original ESPNet IOUEval computed IoU per batch and
 averaged the batch scores. That scored classes absent from a batch as IoU 0,
 depended on batch size, and divided by one batch too many. This version adds
 pixel counts over every batch first and computes each metric once, the way the
